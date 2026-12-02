@@ -151,7 +151,7 @@ npm run lint
 El proyecto utiliza GitHub Actions para automatizar el despliegue.
 
 - **Backend:** se despliega en Azure Web App (`hemalink-api`) al realizar un push a `master`. Workflow: `.github/workflows/master_hemalink-api.yml`.
-- **Frontend:** se despliega en Azure Static Web Apps al realizar un push a `main`. Workflow: `.github/workflows/azure-static-web-apps-lively-stone-0a3327e0f.yml`.
+- **Frontend:** se despliega en Azure Static Web Apps al realizar un push a `main`. Workflow: `.github/workflows/azure-static-web-apps-mango-dune-0f7b85e0f.yml`.
 
 La variable `VITE_API_URL` se configura en el workflow del frontend.
 
