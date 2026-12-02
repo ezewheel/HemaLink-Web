@@ -7,6 +7,14 @@ import logo from "../../../assets/hemalink_isotype.png";
 
 const PENDING_ERROR = "Requester account is not accepted yet.";
 
+const DEMO_PASSWORD = "Demo1234!";
+const DEMO_ACCOUNTS = [
+  { role: "Admin", email: "admin@example.com" },
+  { role: "Moderator", email: "mod@example.com" },
+  { role: "Requester", email: "heca@example.com" },
+  { role: "Pending requester", email: "centenario@example.com" },
+];
+
 const Login = () => {
   const [username, setUsername] = useLowercaseEmail("");
   const [password, setPassword] = useState("");
@@ -26,6 +34,12 @@ const Login = () => {
     } else {
       setError(res.message || res.errors?.[0] || "Invalid credentials");
     }
+  };
+
+  const fillDemoAccount = (email) => {
+    setUsername(email);
+    setPassword(DEMO_PASSWORD);
+    setError(null);
   };
 
   return (
@@ -83,6 +97,27 @@ const Login = () => {
           <a href="#" onClick={(e) => { e.preventDefault(); setModalView('register'); }}>Register as an Entity</a>
         </div>
       </Form>
+
+      <div className="mt-4 p-3 rounded bg-light" style={{ fontSize: '0.85rem' }}>
+        <div className="fw-semibold mb-1">Demo accounts</div>
+        <div className="text-muted mb-2">
+          Password for all: <code>{DEMO_PASSWORD}</code>. Click one to fill in the form.
+        </div>
+        <div className="d-grid gap-1">
+          {DEMO_ACCOUNTS.map(({ role, email }) => (
+            <Button
+              key={email}
+              variant="outline-secondary"
+              size="sm"
+              className="d-flex justify-content-between"
+              onClick={() => fillDemoAccount(email)}
+            >
+              <span>{role}</span>
+              <span>{email}</span>
+            </Button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };
