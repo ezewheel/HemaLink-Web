@@ -1,3 +1,5 @@
+export const TOKEN_KEY = "hemalink-token";
+
 export const ROLES = {
   REQUESTER: 0,
   MODERATOR: 1,
@@ -57,4 +59,9 @@ export function getRoleFromToken(token) {
   }
 
   return null;
+}
+
+// exp viene en segundos. Sin exp no se puede decidir acá: decide el backend (401).
+export function isTokenExpired(payload) {
+  return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
 }

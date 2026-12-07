@@ -4,6 +4,7 @@ const AuthContext = createContext({
   user: null,
   role: null,
   isAuthenticated: false,
+  sessionExpired: false,
   showAuthModal: false,
   setShowAuthModal: () => {},
   modalView: "login",
