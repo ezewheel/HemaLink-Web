@@ -1,4 +1,5 @@
 import { authFetch } from "../../../services/authFetch.js";
+import { throwIfNotOk } from "../../../services/apiError.js";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -30,7 +31,7 @@ const toIntBloodTypes = (types) => types.map((t) => BLOOD_TYPE_INT[t] ?? t);
 
 export const getBloodRequests = async () => {
   const res = await fetch(`${API}/api/Donor/blood-requests`);
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  await throwIfNotOk(res, "Request failed");
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Failed to fetch campaigns");
   return json.data;
@@ -43,7 +44,7 @@ export const signUpToDonate = async ({ bloodRequestId, donorName, donorEmail, do
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ bloodRequestId, donorName, donorEmail: normalizedEmail, donorPhone }),
   });
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  await throwIfNotOk(res, "Request failed");
   return res.json().catch(() => ({}));
 };
 
@@ -52,7 +53,7 @@ export const createBloodRequest = async ({ requesterId, requestDate, address, bl
     method: "POST",
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Create failed (${res.status})`);
+  await throwIfNotOk(res, "Create failed");
   return res.json().catch(() => ({}));
 };
 
@@ -61,7 +62,7 @@ export const updateBloodRequest = async (requestId, { requestDate, address, bloo
     method: "PUT",
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Update failed (${res.status})`);
+  await throwIfNotOk(res, "Update failed");
   return res.json().catch(() => ({}));
 };
 
@@ -69,7 +70,7 @@ export const deleteBloodRequest = async (requestId) => {
   const res = await authFetch(`${API}/api/Moderator/blood-requests/${requestId}`, {
     method: "DELETE",
   });
-  if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+  await throwIfNotOk(res, "Delete failed");
   return res.json().catch(() => ({}));
 };
 
@@ -78,7 +79,7 @@ export const createRequesterBloodRequest = async ({ requestDate, address, bloodT
     method: "POST",
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Create failed (${res.status})`);
+  await throwIfNotOk(res, "Create failed");
   return res.json().catch(() => ({}));
 };
 
@@ -87,7 +88,7 @@ export const updateRequesterBloodRequest = async (requestId, { requestDate, addr
     method: "PUT",
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Update failed (${res.status})`);
+  await throwIfNotOk(res, "Update failed");
   return res.json().catch(() => ({}));
 };
 
@@ -95,7 +96,7 @@ export const cancelRequesterBloodRequest = async (requestId) => {
   const res = await authFetch(`${API}/api/Requester/blood-requests/cancel/${requestId}`, {
     method: "PUT",
   });
-  if (!res.ok) throw new Error(`Cancel failed (${res.status})`);
+  await throwIfNotOk(res, "Cancel failed");
   return res.json().catch(() => ({}));
 };
 
@@ -106,7 +107,7 @@ export const getOwnBloodRequests = async (statuses = []) => {
   statuses.forEach((s) => params.append("statuses", s));
   const query = params.toString() ? `?${params.toString()}` : '';
   const res = await authFetch(`${API}/api/Requester/blood-requests/own${query}`);
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  await throwIfNotOk(res, "Request failed");
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Failed to fetch your campaigns");
   return json.data;

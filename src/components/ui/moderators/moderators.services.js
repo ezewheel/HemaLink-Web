@@ -1,17 +1,18 @@
 import { authFetch } from "../../../services/authFetch.js";
+import { throwIfNotOk } from "../../../services/apiError.js";
 
 const API = import.meta.env.VITE_API_URL;
 
 export const getModerators = async () => {
   const res = await authFetch(`${API}/api/admin/users?role=1`);
-  if (!res.ok) throw new Error(`Failed to fetch moderators (${res.status})`);
+  await throwIfNotOk(res, "Failed to fetch moderators");
   const json = await res.json();
   return json.data;
 };
 
 export const getAdmins = async () => {
   const res = await authFetch(`${API}/api/admin/users?role=2`);
-  if (!res.ok) throw new Error(`Failed to fetch admins (${res.status})`);
+  await throwIfNotOk(res, "Failed to fetch admins");
   const json = await res.json();
   return json.data;
 };
@@ -22,20 +23,15 @@ export const createModerator = async ({ name, email, password }) => {
     method: "POST",
     body: JSON.stringify({ name, email: normalizedEmail, password }),
   });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(json.message || `Failed to create moderator (${res.status})`);
-    err.errors = json.errors || [];
-    throw err;
-  }
-  return json;
+  await throwIfNotOk(res, "Failed to create moderator");
+  return res.json().catch(() => ({}));
 };
 
 export const deleteModerator = async (id) => {
   const res = await authFetch(`${API}/api/admin/users/${id}`, {
     method: "DELETE",
   });
-  if (!res.ok) throw new Error(`Failed to delete moderator (${res.status})`);
+  await throwIfNotOk(res, "Failed to delete moderator");
   return res;
 };
 
@@ -44,6 +40,6 @@ export const promoteModerator = async (email) => {
     method: "PUT",
     body: JSON.stringify({ email }),
   });
-  if (!res.ok) throw new Error(`Failed to promote moderator (${res.status})`);
+  await throwIfNotOk(res, "Failed to promote moderator");
   return res.json();
 };

@@ -1,4 +1,5 @@
 import { authFetch } from "../../../services/authFetch.js";
+import { throwIfNotOk } from "../../../services/apiError.js";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -12,14 +13,14 @@ export const formatAdmissionStatus = (status) => ADMISSION_STATUS[status] ?? `Un
 
 export const getRequesters = async () => {
   const res = await authFetch(`${API}/api/Moderator/requesters`);
-  if (!res.ok) throw new Error(`Failed to fetch entities (${res.status})`);
+  await throwIfNotOk(res, "Failed to fetch entities");
   const json = await res.json();
   return json.data ?? json;
 };
 
 export const getPendingRequesters = async () => {
   const res = await authFetch(`${API}/api/Moderator/pending-requesters`);
-  if (!res.ok) throw new Error(`Failed to fetch pending entities (${res.status})`);
+  await throwIfNotOk(res, "Failed to fetch pending entities");
   const json = await res.json();
   return json.data ?? json;
 };
@@ -28,7 +29,7 @@ export const acceptRequester = async (id) => {
   const res = await authFetch(`${API}/api/Moderator/accept?id=${id}`, {
     method: 'PUT',
   });
-  if (!res.ok) throw new Error(`Failed to accept entity (${res.status})`);
+  await throwIfNotOk(res, "Failed to accept entity");
   return res;
 };
 
@@ -36,7 +37,7 @@ export const rejectRequester = async (id) => {
   const res = await authFetch(`${API}/api/Moderator/reject?id=${id}`, {
     method: 'PUT',
   });
-  if (!res.ok) throw new Error(`Failed to reject entity (${res.status})`);
+  await throwIfNotOk(res, "Failed to reject entity");
   return res;
 };
 
@@ -44,6 +45,6 @@ export const deleteRequester = async (id) => {
   const res = await authFetch(`${API}/api/admin/users/${id}`, {
     method: 'DELETE',
   });
-  if (!res.ok) throw new Error(`Failed to delete entity (${res.status})`);
+  await throwIfNotOk(res, "Failed to delete entity");
   return res;
 };
