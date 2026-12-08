@@ -76,9 +76,10 @@ const CampaignsTable = forwardRef((props, ref) => {
   const handleSave = async (formData) => {
     try {
       if (editing) {
-        await updateBloodRequest(editing.requestId, formData);
+        const res = await updateBloodRequest(editing.requestId, formData);
+        const updated = res.data ?? res;
         setCampaigns((c) =>
-          c.map((x) => (x.requestId === editing.requestId ? { ...x, ...formData } : x))
+          c.map((x) => (x.requestId === editing.requestId ? updated : x))
         );
       } else {
         const res = await createBloodRequest(formData);
