@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { getOwnBloodRequests, formatBloodType, REQUEST_STATUSES, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
+import { getOwnBloodRequests, formatBloodType, formatCampaignDate, REQUEST_STATUSES, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
 import CampaignForm from '../campaignsList/CampaignForm';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import '../donors/donors.css';
@@ -191,7 +191,7 @@ const YourCampaigns = () => {
                 <tr key={c.requestId}>
                   <td data-label="Entity">{c.requesterName}</td>
                   <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
-                  <td data-label="Date">{new Date(c.requestDate).toLocaleDateString()}</td>
+                  <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
                   <td data-label="Address">{c.address}</td>
                   <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
                   <td data-label="Status">

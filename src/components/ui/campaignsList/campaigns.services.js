@@ -25,6 +25,24 @@ export const ALL_BLOOD_TYPES = Object.keys(BLOOD_TYPE_LABELS);
 
 export const formatBloodType = (apiType) => BLOOD_TYPE_LABELS[apiType] || apiType;
 
+// Fecha y hora de la campaña en hora argentina (como en los emails), con un formato fijo
+// que no depende del navegador: "Thu, Dec 3, 2026 · 10:00".
+const CAMPAIGN_TIME_ZONE = "America/Argentina/Buenos_Aires";
+const campaignDateFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: CAMPAIGN_TIME_ZONE,
+});
+const campaignTimeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: CAMPAIGN_TIME_ZONE,
+});
+
+export const formatCampaignDate = (iso) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  // Espacios duros dentro de la fecha: si no entra, se corta antes de la hora y no a mitad de fecha.
+  const day = campaignDateFormat.format(date).replace(/ /g, "\u00A0");
+  return `${day} · ${campaignTimeFormat.format(date)}`;
+};
+
 export const toApiBloodType = (label) => BLOOD_TYPE_API_KEYS[label] || label;
 
 const toIntBloodTypes = (types) => types.map((t) => BLOOD_TYPE_INT[t] ?? t);

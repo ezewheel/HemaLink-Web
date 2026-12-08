@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useContext, forwardRef, useImperat
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
-import { getBloodRequests, formatBloodType, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
+import { getBloodRequests, formatBloodType, formatCampaignDate, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
 
@@ -134,7 +134,7 @@ const CampaignsTable = forwardRef((props, ref) => {
             <tr key={c.requestId}>
               <td data-label="Entity">{c.requesterName}</td>
               <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
-              <td data-label="Date">{new Date(c.requestDate).toLocaleDateString()}</td>
+              <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
               <td data-label="Location">{c.address}</td>
               <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
               <td data-label="Status">{c.requestStatus}</td>

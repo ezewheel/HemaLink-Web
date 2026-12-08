@@ -2,7 +2,7 @@ import { Card, Button, Badge, Modal, Form } from "react-bootstrap";
 import { useState } from "react";
 import CIcon from "@coreui/icons-react";
 import { cilCalendar, cilLocationPin, cilDrop } from "@coreui/icons";
-import { signUpToDonate, formatBloodType } from "../campaigns.services";
+import { signUpToDonate, formatBloodType, formatCampaignDate } from "../campaigns.services";
 import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
 import "./campaignCard.css";
 
@@ -120,7 +120,7 @@ const CampaignCard = ({
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2">
             <CIcon icon={cilCalendar} className="nav-icon" />
-            {new Date(requestDate).toLocaleDateString()}
+            {formatCampaignDate(requestDate)}
           </div>
           <div className="d-flex align-items-center gap-2">
             <CIcon icon={cilLocationPin} className="nav-icon" />
