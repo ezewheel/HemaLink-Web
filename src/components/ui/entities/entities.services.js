@@ -39,3 +39,11 @@ export const rejectRequester = async (id) => {
   if (!res.ok) throw new Error(`Failed to reject entity (${res.status})`);
   return res;
 };
+
+export const deleteRequester = async (id) => {
+  const res = await authFetch(`${API}/api/admin/users/${id}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error(`Failed to delete entity (${res.status})`);
+  return res;
+};
