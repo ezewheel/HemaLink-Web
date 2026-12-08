@@ -8,7 +8,7 @@ import {
   CButton,
 } from '@coreui/react';
 import { ALL_BLOOD_TYPES, formatBloodType } from './campaigns.services';
-import { getRequesters } from '../entities/entities.services';
+import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services';
 
 const toDatetimeLocal = (iso) => {
   if (!iso) return '';
@@ -33,7 +33,8 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   useEffect(() => {
     if (showRequester) {
       getRequesters()
-        .then(setRequesters)
+        // Solo las entidades aceptadas pueden tener campañas (la API rechaza las demás).
+        .then((data) => setRequesters(data.filter((r) => r.admissionStatus === ADMISSION_ACCEPTED)))
         .catch(() => setRequesters([]));
     }
   }, [showRequester]);
