@@ -1,9 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import AuthContext from "./AuthContext.js";
 import { login as loginService, register as registerService } from "../../components/auth/auth.services.js";
-import { getRoleFromToken, decodeToken } from "./auth.utils.js";
+import { getRoleFromToken, decodeToken, isTokenExpired, TOKEN_KEY } from "./auth.utils.js";
+import { SESSION_EXPIRED_EVENT } from "../authFetch.js";
 
-const TOKEN_KEY = "hemalink-token";
+// setTimeout no admite demoras mayores (unos 24 días).
+const MAX_TIMEOUT_MS = 2147483647;
 
 function findJwt(obj) {
   if (!obj || typeof obj !== "object") return null;
@@ -15,26 +17,51 @@ function findJwt(obj) {
   return null;
 }
 
+// Se lee al crear el estado (no en un useEffect) para que el primer render ya sepa
+// si hay sesión: si no, Protected redirige a "/" al recargar una ruta protegida.
+function readStoredSession() {
+  const token = window.localStorage.getItem(TOKEN_KEY);
+  if (!token) return null;
+  const payload = decodeToken(token);
+  if (!payload || isTokenExpired(payload)) {
+    window.localStorage.removeItem(TOKEN_KEY);
+    return null;
+  }
+  return { user: payload, role: getRoleFromToken(token) };
+}
+
 const AuthContextProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [role, setRole] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [storedSession] = useState(readStoredSession);
+  const [user, setUser] = useState(storedSession?.user ?? null);
+  const [role, setRole] = useState(storedSession?.role ?? null);
+  const [isAuthenticated, setIsAuthenticated] = useState(storedSession !== null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [modalView, setModalView] = useState("login");
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Cierra la sesión sin recargar: Protected saca al usuario de la ruta protegida
+  // y se abre el login con el aviso de sesión vencida.
+  const expireSession = useCallback(() => {
+    window.localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+    setRole(null);
+    setIsAuthenticated(false);
+    setSessionExpired(true);
+    setModalView("login");
+    setShowAuthModal(true);
+  }, []);
 
   useEffect(() => {
-    const token = window.localStorage.getItem(TOKEN_KEY);
-    if (token) {
-      const payload = decodeToken(token);
-      if (payload) {
-        setUser(payload);
-        setRole(getRoleFromToken(token));
-        setIsAuthenticated(true);
-      } else {
-        window.localStorage.removeItem(TOKEN_KEY);
-      }
-    }
-  }, []);
+    window.addEventListener(SESSION_EXPIRED_EVENT, expireSession);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expireSession);
+  }, [expireSession]);
+
+  useEffect(() => {
+    if (typeof user?.exp !== "number") return;
+    const msLeft = user.exp * 1000 - Date.now();
+    const timer = setTimeout(expireSession, Math.min(Math.max(msLeft, 0), MAX_TIMEOUT_MS));
+    return () => clearTimeout(timer);
+  }, [user, expireSession]);
 
   const login = async (email, password) => {
     return new Promise((resolve) => {
@@ -51,6 +78,7 @@ const AuthContextProvider = ({ children }) => {
               setUser(payload);
               setRole(userRole);
               setIsAuthenticated(true);
+              setSessionExpired(false);
               setShowAuthModal(false);
             }
           }
@@ -91,6 +119,7 @@ const AuthContextProvider = ({ children }) => {
         user,
         role,
         isAuthenticated,
+        sessionExpired,
         showAuthModal,
         setShowAuthModal,
         modalView,

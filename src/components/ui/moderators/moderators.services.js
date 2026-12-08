@@ -1,62 +1,45 @@
+import { authFetch } from "../../../services/authFetch.js";
+import { throwIfNotOk } from "../../../services/apiError.js";
+
 const API = import.meta.env.VITE_API_URL;
 
-function authHeaders() {
-  const token = window.localStorage.getItem("hemalink-token");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
 export const getModerators = async () => {
-  const res = await fetch(`${API}/api/admin/users?role=1`, {
-    headers: authHeaders(),
-  });
-  if (!res.ok) throw new Error(`Failed to fetch moderators (${res.status})`);
+  const res = await authFetch(`${API}/api/admin/users?role=1`);
+  await throwIfNotOk(res, "Failed to fetch moderators");
   const json = await res.json();
   return json.data;
 };
 
 export const getAdmins = async () => {
-  const res = await fetch(`${API}/api/admin/users?role=2`, {
-    headers: authHeaders(),
-  });
-  if (!res.ok) throw new Error(`Failed to fetch admins (${res.status})`);
+  const res = await authFetch(`${API}/api/admin/users?role=2`);
+  await throwIfNotOk(res, "Failed to fetch admins");
   const json = await res.json();
   return json.data;
 };
 
 export const createModerator = async ({ name, email, password }) => {
   const normalizedEmail = email.toLowerCase();
-  const res = await fetch(`${API}/api/admin/moderator`, {
+  const res = await authFetch(`${API}/api/admin/moderator`, {
     method: "POST",
-    headers: authHeaders(),
     body: JSON.stringify({ name, email: normalizedEmail, password }),
   });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(json.message || `Failed to create moderator (${res.status})`);
-    err.errors = json.errors || [];
-    throw err;
-  }
-  return json;
+  await throwIfNotOk(res, "Failed to create moderator");
+  return res.json().catch(() => ({}));
 };
 
 export const deleteModerator = async (id) => {
-  const res = await fetch(`${API}/api/admin/users/${id}`, {
+  const res = await authFetch(`${API}/api/admin/users/${id}`, {
     method: "DELETE",
-    headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(`Failed to delete moderator (${res.status})`);
+  await throwIfNotOk(res, "Failed to delete moderator");
   return res;
 };
 
 export const promoteModerator = async (email) => {
-  const res = await fetch(`${API}/api/admin/moderator/promote`, {
+  const res = await authFetch(`${API}/api/admin/moderator/promote`, {
     method: "PUT",
-    headers: authHeaders(),
     body: JSON.stringify({ email }),
   });
-  if (!res.ok) throw new Error(`Failed to promote moderator (${res.status})`);
+  await throwIfNotOk(res, "Failed to promote moderator");
   return res.json();
 };

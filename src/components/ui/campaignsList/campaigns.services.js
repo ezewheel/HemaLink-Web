@@ -1,3 +1,6 @@
+import { authFetch } from "../../../services/authFetch.js";
+import { throwIfNotOk } from "../../../services/apiError.js";
+
 const API = import.meta.env.VITE_API_URL;
 
 const BLOOD_TYPE_LABELS = {
@@ -22,21 +25,31 @@ export const ALL_BLOOD_TYPES = Object.keys(BLOOD_TYPE_LABELS);
 
 export const formatBloodType = (apiType) => BLOOD_TYPE_LABELS[apiType] || apiType;
 
+// Fecha y hora de la campaña en hora argentina (como en los emails), con un formato fijo
+// que no depende del navegador: "Thu, Dec 3, 2026 · 10:00".
+const CAMPAIGN_TIME_ZONE = "America/Argentina/Buenos_Aires";
+const campaignDateFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: CAMPAIGN_TIME_ZONE,
+});
+const campaignTimeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: CAMPAIGN_TIME_ZONE,
+});
+
+export const formatCampaignDate = (iso) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  // Espacios duros dentro de la fecha: si no entra, se corta antes de la hora y no a mitad de fecha.
+  const day = campaignDateFormat.format(date).replace(/ /g, "\u00A0");
+  return `${day} · ${campaignTimeFormat.format(date)}`;
+};
+
 export const toApiBloodType = (label) => BLOOD_TYPE_API_KEYS[label] || label;
 
 const toIntBloodTypes = (types) => types.map((t) => BLOOD_TYPE_INT[t] ?? t);
 
-function authHeaders() {
-  const token = window.localStorage.getItem("hemalink-token");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
 export const getBloodRequests = async () => {
   const res = await fetch(`${API}/api/Donor/blood-requests`);
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  await throwIfNotOk(res, "Request failed");
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Failed to fetch campaigns");
   return json.data;
@@ -49,65 +62,59 @@ export const signUpToDonate = async ({ bloodRequestId, donorName, donorEmail, do
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ bloodRequestId, donorName, donorEmail: normalizedEmail, donorPhone }),
   });
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  await throwIfNotOk(res, "Request failed");
   return res.json().catch(() => ({}));
 };
 
 export const createBloodRequest = async ({ requesterId, requestDate, address, bloodTypesNeeded, targetUnits }) => {
-  const res = await fetch(`${API}/api/Moderator/blood-requests?requesterId=${requesterId}`, {
+  const res = await authFetch(`${API}/api/Moderator/blood-requests?requesterId=${requesterId}`, {
     method: "POST",
-    headers: authHeaders(),
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Create failed (${res.status})`);
+  await throwIfNotOk(res, "Create failed");
   return res.json().catch(() => ({}));
 };
 
 export const updateBloodRequest = async (requestId, { requestDate, address, bloodTypesNeeded, targetUnits }) => {
-  const res = await fetch(`${API}/api/Moderator/blood-requests/${requestId}`, {
+  const res = await authFetch(`${API}/api/Moderator/blood-requests/${requestId}`, {
     method: "PUT",
-    headers: authHeaders(),
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Update failed (${res.status})`);
+  await throwIfNotOk(res, "Update failed");
   return res.json().catch(() => ({}));
 };
 
 export const deleteBloodRequest = async (requestId) => {
-  const res = await fetch(`${API}/api/Moderator/blood-requests/${requestId}`, {
+  const res = await authFetch(`${API}/api/Moderator/blood-requests/${requestId}`, {
     method: "DELETE",
-    headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(`Delete failed (${res.status})`);
+  await throwIfNotOk(res, "Delete failed");
   return res.json().catch(() => ({}));
 };
 
 export const createRequesterBloodRequest = async ({ requestDate, address, bloodTypesNeeded, targetUnits }) => {
-  const res = await fetch(`${API}/api/Requester/blood-requests`, {
+  const res = await authFetch(`${API}/api/Requester/blood-requests`, {
     method: "POST",
-    headers: authHeaders(),
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Create failed (${res.status})`);
+  await throwIfNotOk(res, "Create failed");
   return res.json().catch(() => ({}));
 };
 
 export const updateRequesterBloodRequest = async (requestId, { requestDate, address, bloodTypesNeeded, targetUnits }) => {
-  const res = await fetch(`${API}/api/Requester/blood-requests/${requestId}`, {
+  const res = await authFetch(`${API}/api/Requester/blood-requests/${requestId}`, {
     method: "PUT",
-    headers: authHeaders(),
     body: JSON.stringify({ requestDate, address, bloodTypesNeeded: toIntBloodTypes(bloodTypesNeeded), targetUnits }),
   });
-  if (!res.ok) throw new Error(`Update failed (${res.status})`);
+  await throwIfNotOk(res, "Update failed");
   return res.json().catch(() => ({}));
 };
 
 export const cancelRequesterBloodRequest = async (requestId) => {
-  const res = await fetch(`${API}/api/Requester/blood-requests/cancel/${requestId}`, {
+  const res = await authFetch(`${API}/api/Requester/blood-requests/cancel/${requestId}`, {
     method: "PUT",
-    headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(`Cancel failed (${res.status})`);
+  await throwIfNotOk(res, "Cancel failed");
   return res.json().catch(() => ({}));
 };
 
@@ -117,10 +124,8 @@ export const getOwnBloodRequests = async (statuses = []) => {
   const params = new URLSearchParams();
   statuses.forEach((s) => params.append("statuses", s));
   const query = params.toString() ? `?${params.toString()}` : '';
-  const res = await fetch(`${API}/api/Requester/blood-requests/own${query}`, {
-    headers: authHeaders(),
-  });
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  const res = await authFetch(`${API}/api/Requester/blood-requests/own${query}`);
+  await throwIfNotOk(res, "Request failed");
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Failed to fetch your campaigns");
   return json.data;

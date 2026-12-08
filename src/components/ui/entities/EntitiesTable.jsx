@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useContext } from 'react';
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
-import { getRequesters, getPendingRequesters, formatAdmissionStatus, acceptRequester, rejectRequester } from './entities.services';
+import { getRequesters, getPendingRequesters, formatAdmissionStatus, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
 
@@ -73,9 +73,14 @@ const EntitiesTable = () => {
     setShowDelete(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleteTarget) return;
-    setItems((d) => d.filter((x) => x.id !== deleteTarget.id));
+    try {
+      await deleteRequester(deleteTarget.id);
+      fetchData(filter);
+    } catch (err) {
+      setError(err.message);
+    }
     setShowDelete(false);
     setDeleteTarget(null);
   };

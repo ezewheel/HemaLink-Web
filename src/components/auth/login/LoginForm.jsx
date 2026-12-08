@@ -2,6 +2,7 @@ import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Form, Button, Alert, Modal } from "react-bootstrap";
 import AuthContext from "../../../services/authContext/AuthContext.js";
+import { SESSION_EXPIRED_MESSAGE } from "../../../services/authFetch.js";
 import useLowercaseEmail from "../../../hooks/useLowercaseEmail";
 import logo from "../../../assets/hemalink_isotype.png";
 
@@ -20,7 +21,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [showPending, setShowPending] = useState(false);
-  const { login, setModalView } = useContext(AuthContext);
+  const { login, setModalView, sessionExpired } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
@@ -50,6 +51,7 @@ const Login = () => {
         <p className="text-muted" style={{ fontSize: '0.9rem' }}>Sign in to manage your campaigns and donations</p>
       </div>
 
+      {sessionExpired && !error && <Alert variant="warning">{SESSION_EXPIRED_MESSAGE}</Alert>}
       {error && <Alert variant="danger">{error}</Alert>}
 
       <Modal show={showPending} onHide={() => setShowPending(false)} centered>
