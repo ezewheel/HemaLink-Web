@@ -6,9 +6,11 @@ import {
   CModalBody,
   CModalFooter,
   CButton,
+  CSpinner,
 } from '@coreui/react';
 import { ALL_BLOOD_TYPES, formatBloodType } from './campaigns.services';
 import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services';
+import useAsyncAction from '../../../hooks/useAsyncAction';
 
 const toDatetimeLocal = (iso) => {
   if (!iso) return '';
@@ -29,6 +31,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   });
   const [errors, setErrors] = useState({});
   const [requesters, setRequesters] = useState([]);
+  const [pending, run] = useAsyncAction();
 
   useEffect(() => {
     if (showRequester) {
@@ -93,7 +96,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
       targetUnits: form.targetUnits,
     };
     if (showRequester) payload.requesterId = Number(form.requesterId);
-    onSave(payload);
+    run(() => onSave(payload));
   };
 
   return (
@@ -168,7 +171,8 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
         </form>
       </CModalBody>
       <CModalFooter>
-        <CButton color="primary" onClick={submit}>
+        <CButton color="primary" onClick={submit} disabled={pending}>
+          {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Save
         </CButton>
         <CButton color="secondary" onClick={onClose}>

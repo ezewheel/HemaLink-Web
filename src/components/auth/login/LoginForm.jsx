@@ -1,9 +1,10 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, Button, Alert, Modal } from "react-bootstrap";
+import { Form, Button, Alert, Modal, Spinner } from "react-bootstrap";
 import AuthContext from "../../../services/authContext/AuthContext.js";
 import { SESSION_EXPIRED_MESSAGE } from "../../../services/authFetch.js";
 import useLowercaseEmail from "../../../hooks/useLowercaseEmail";
+import useAsyncAction from "../../../hooks/useAsyncAction";
 import logo from "../../../assets/hemalink_isotype.png";
 
 const PENDING_ERROR = "Requester account is not accepted yet.";
@@ -21,13 +22,15 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [showPending, setShowPending] = useState(false);
+  const [pending, run] = useAsyncAction();
   const { login, setModalView, sessionExpired } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError(null);
-    const res = await login(username, password);
+    const res = await run(() => login(username, password));
+    if (!res) return;
     if (res.ok) {
       navigate("/");
     } else if (Array.isArray(res.errors) && res.errors.includes(PENDING_ERROR)) {
@@ -89,7 +92,8 @@ const Login = () => {
         </Form.Group>
 
         <div className="d-grid mb-3">
-          <Button type="submit" variant="danger">
+          <Button type="submit" variant="danger" disabled={pending}>
+            {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
             Sign In
           </Button>
         </div>

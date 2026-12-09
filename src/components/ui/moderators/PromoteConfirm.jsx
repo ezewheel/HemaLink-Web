@@ -1,6 +1,9 @@
-import { CModal, CModalHeader, CModalTitle, CModalBody, CModalFooter, CButton } from '@coreui/react';
+import { CModal, CModalHeader, CModalTitle, CModalBody, CModalFooter, CButton, CSpinner } from '@coreui/react';
+import useAsyncAction from '../../../hooks/useAsyncAction';
 
 const PromoteConfirm = ({ visible = false, onClose, onConfirm, moderatorName = 'this moderator' }) => {
+  const [pending, run] = useAsyncAction();
+
   return (
     <CModal visible={visible} onClose={onClose} backdrop>
       <CModalHeader>
@@ -10,7 +13,8 @@ const PromoteConfirm = ({ visible = false, onClose, onConfirm, moderatorName = '
         Are you sure you want to promote <strong>{moderatorName}</strong> to Admin?
       </CModalBody>
       <CModalFooter>
-        <CButton color="warning" onClick={onConfirm}>
+        <CButton color="warning" onClick={() => run(onConfirm)} disabled={pending}>
+          {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Promote
         </CButton>
         <CButton color="secondary" onClick={onClose}>

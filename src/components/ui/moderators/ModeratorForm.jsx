@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import useLowercaseEmail from '../../../hooks/useLowercaseEmail';
+import useAsyncAction from '../../../hooks/useAsyncAction';
 import {
   CModal,
   CModalHeader,
@@ -7,11 +8,13 @@ import {
   CModalBody,
   CModalFooter,
   CButton,
+  CSpinner,
 } from '@coreui/react';
 
 const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onEmailErrorClear }) => {
   const [form, setForm] = useState({ name: '', password: '' });
   const [email, setEmail, resetEmail] = useLowercaseEmail('');
+  const [pending, run] = useAsyncAction();
 
   useEffect(() => {
     if (visible) {
@@ -33,7 +36,7 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
   const submit = (e) => {
     e.preventDefault();
     if (!form.name || !email || !form.password) return;
-    onSave({ ...form, email });
+    run(() => onSave({ ...form, email }));
   };
 
   return (
@@ -69,7 +72,8 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
         </form>
       </CModalBody>
       <CModalFooter>
-        <CButton color="primary" onClick={submit}>
+        <CButton color="primary" onClick={submit} disabled={pending}>
+          {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Save
         </CButton>
         <CButton color="secondary" onClick={onClose}>

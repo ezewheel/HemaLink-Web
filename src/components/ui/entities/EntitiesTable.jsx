@@ -4,6 +4,8 @@ import DeleteConfirm from '../donors/DeleteConfirm';
 import { getRequesters, getPendingRequesters, formatAdmissionStatus, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
+import useAsyncAction from '../../../hooks/useAsyncAction';
+import { CSpinner } from '@coreui/react';
 
 const EntitiesTable = () => {
   const { isAuthenticated, role } = useContext(AuthContext);
@@ -14,6 +16,8 @@ const EntitiesTable = () => {
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const [filter, setFilter] = useState('all');
+  const [pending, run] = useAsyncAction();
+  const [busy, setBusy] = useState(null); // { id, action } del botón que se tocó
 
   const fetchData = (selectedFilter) => {
     setLoading(true);
@@ -32,23 +36,23 @@ const EntitiesTable = () => {
     setFilter(e.target.value);
   };
 
-  const handleAccept = async (id) => {
+  const runAdmission = (id, action, request) => run(async () => {
+    setBusy({ id, action });
     try {
-      await acceptRequester(id);
+      await request(id);
       fetchData(filter);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(null);
     }
-  };
+  });
 
-  const handleReject = async (id) => {
-    try {
-      await rejectRequester(id);
-      fetchData(filter);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  const handleAccept = (id) => runAdmission(id, 'accept', acceptRequester);
+  const handleReject = (id) => runAdmission(id, 'reject', rejectRequester);
+
+  const spinnerFor = (id, action) =>
+    busy?.id === id && busy.action === action && <CSpinner size="sm" className="me-1" aria-hidden="true" />;
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -143,10 +147,12 @@ const EntitiesTable = () => {
               <td data-label="Approval">
                 {e.admissionStatus === 0 && (
                   <>
-                    <button className="btn small primary" onClick={() => handleAccept(e.id)}>
+                    <button className="btn small primary" onClick={() => handleAccept(e.id)} disabled={pending}>
+                      {spinnerFor(e.id, 'accept')}
                       Approve
                     </button>
-                    <button className="btn small danger" onClick={() => handleReject(e.id)}>
+                    <button className="btn small danger" onClick={() => handleReject(e.id)} disabled={pending}>
+                      {spinnerFor(e.id, 'reject')}
                       Reject
                     </button>
                   </>

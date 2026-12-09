@@ -1,9 +1,10 @@
-import { Card, Button, Badge, Modal, Form } from "react-bootstrap";
+import { Card, Button, Badge, Modal, Form, Spinner } from "react-bootstrap";
 import { useState } from "react";
 import CIcon from "@coreui/icons-react";
 import { cilCalendar, cilLocationPin, cilDrop } from "@coreui/icons";
 import { signUpToDonate, formatBloodType, formatCampaignDate } from "../campaigns.services";
 import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
+import useAsyncAction from "../../../../hooks/useAsyncAction";
 import "./campaignCard.css";
 
 const CampaignCard = ({
@@ -26,6 +27,7 @@ const CampaignCard = ({
   const [localRemaining, setLocalRemaining] = useState(remainingUnits);
   const [localStatus, setLocalStatus] = useState(requestStatus);
   const [hasDonated, setHasDonated] = useState(false);
+  const [pending, run] = useAsyncAction();
 
   const openModal = () => setShow(true);
   const closeModal = () => {
@@ -52,24 +54,26 @@ const CampaignCard = ({
     ev.preventDefault();
     setSubmitted(true);
     if (!validate()) return;
-    try {
-      await signUpToDonate({
-        bloodRequestId: id,
-        donorName: fullName.trim(),
-        donorEmail: email.trim(),
-        donorPhone: phone.trim(),
-      });
-      const newRemaining = localRemaining - 1;
-      setLocalRemaining(newRemaining);
-      setHasDonated(true);
-      if (newRemaining <= 0) {
-        setLocalStatus("Completed");
+    await run(async () => {
+      try {
+        await signUpToDonate({
+          bloodRequestId: id,
+          donorName: fullName.trim(),
+          donorEmail: email.trim(),
+          donorPhone: phone.trim(),
+        });
+        const newRemaining = localRemaining - 1;
+        setLocalRemaining(newRemaining);
+        setHasDonated(true);
+        if (newRemaining <= 0) {
+          setLocalStatus("Completed");
+        }
+        closeModal();
+        setShowSuccess(true);
+      } catch (err) {
+        setErrors((prev) => ({ ...prev, api: err.message }));
       }
-      closeModal();
-      setShowSuccess(true);
-    } catch (err) {
-      setErrors((prev) => ({ ...prev, api: err.message }));
-    }
+    });
   };
   const getStatusColor = (status) => {
     switch (status) {
@@ -208,7 +212,8 @@ const CampaignCard = ({
               <Button variant="secondary" onClick={closeModal} className="me-2">
                 Cancel
               </Button>
-              <Button variant="primary" type="submit">
+              <Button variant="primary" type="submit" disabled={pending}>
+                {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
                 Sign Up
               </Button>
             </div>
