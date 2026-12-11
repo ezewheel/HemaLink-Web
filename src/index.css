@@ -113,10 +113,6 @@
   flex-direction: column;
 }
 
-.app-public .campaigns-list-section {
-  max-height: none !important;
-}
-
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -224,37 +220,25 @@
     font-size: 1.4rem;
     margin-bottom: 4px;
   }
-  
-  .campaigns-list-section {
-    max-height: calc(100dvh - 200px) !important;
-  }
-  
-  .campaigns-list-container {
-    gap: 12px !important;
-  }
-}
-
-@media (min-width: 500px) and (max-width: 991px) {
-  .campaigns-list-container {
-    gap: 16px !important;
-  }
 }
 
 @media (min-width: 992px) {
+  /* Con sesión: la barra lateral queda fija y scrollea solo el contenido. */
+  .app:not(.app-public) {
+    height: 100dvh;
+  }
+
   .app-content {
     flex: 1;
     overflow-y: auto;
   }
 }
 
-@media (max-width: 991px) {
-  .campaigns-list-container {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 0;
-  }
+.campaigns-list-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: 1.25rem;
+  padding-bottom: 1.5rem;
 }
 
 .campaign-search-group {

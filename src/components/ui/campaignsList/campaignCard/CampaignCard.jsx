@@ -1,7 +1,7 @@
-import { Card, Button, Badge, Modal, Form, Spinner } from "react-bootstrap";
+import { Card, Button, Badge, Modal, Form, ProgressBar, Spinner } from "react-bootstrap";
 import { useState } from "react";
 import CIcon from "@coreui/icons-react";
-import { cilCalendar, cilLocationPin, cilDrop } from "@coreui/icons";
+import { cilCalendar, cilLocationPin } from "@coreui/icons";
 import { signUpToDonate, formatBloodType, formatCampaignDate } from "../campaigns.services";
 import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
 import useAsyncAction from "../../../../hooks/useAsyncAction";
@@ -102,25 +102,25 @@ const CampaignCard = ({
     return colors[bloodType] || "dark";
   };
 
+  const registered = targetUnits - localRemaining;
+
   return (
     <Card
       key={id}
       className="d-flex flex-column campaign-card"
     >
       <Card.Body className="d-flex flex-column flex-grow-1">
-        <Card.Header className="bg-transparent border-0 p-0 m-0 d-flex justify-content-between align-items-center">
-          <Card.Title>{requesterName}</Card.Title>
-          <div className="d-flex flex-column gap-1 align-items-end">
-            {bloodTypesNeeded.map((bt) => (
-              <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
-                {formatBloodType(bt)}
-              </Badge>
-            ))}
-          </div>
-        </Card.Header>
-        <Card.Subtitle className={`mb-4 text-${getStatusColor(localStatus)}`}>
-          {localStatus}
-        </Card.Subtitle>
+        <div className="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+          <Card.Title className="mb-0">{requesterName}</Card.Title>
+          <span className={`text-${getStatusColor(localStatus)}`}>{localStatus}</span>
+        </div>
+        <div className="d-flex flex-wrap gap-1 mb-3">
+          {bloodTypesNeeded.map((bt) => (
+            <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
+              {formatBloodType(bt)}
+            </Badge>
+          ))}
+        </div>
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2">
             <CIcon icon={cilCalendar} className="nav-icon" />
@@ -130,23 +130,26 @@ const CampaignCard = ({
             <CIcon icon={cilLocationPin} className="nav-icon" />
             {address}
           </div>
-          <div className="d-flex align-items-center gap-2">
-            <CIcon icon={cilDrop} className="nav-icon" />
-            Registered Donors {targetUnits - localRemaining} / {targetUnits}
-          </div>
+        </div>
+        <div className="mt-auto">
+          <div className="small mb-1">{registered} of {targetUnits} donors</div>
+          <ProgressBar
+            now={registered}
+            max={targetUnits}
+            variant="danger"
+            className="donors-progress"
+            aria-label={`${registered} of ${targetUnits} donors registered`}
+          />
         </div>
         {!window.localStorage.getItem("hemalink-token") && (
-          <div className="d-flex justify-content-end mt-auto">
-            <Button
-              variant="outline-primary"
-              size="sm"
-              className="details-btn"
-              onClick={openModal}
-              disabled={localStatus === "Completed"}
-            >
-              {localStatus === "Completed" ? "Completed" : "I Want to Donate"}
-            </Button>
-          </div>
+          <Button
+            variant={localStatus === "Completed" ? "secondary" : "danger"}
+            className="w-100 ms-0 mt-3"
+            onClick={openModal}
+            disabled={localStatus === "Completed"}
+          >
+            {localStatus === "Completed" ? "Completed" : "I want to donate"}
+          </Button>
         )}
       </Card.Body>
 

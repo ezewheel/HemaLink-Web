@@ -92,21 +92,12 @@ const CampaignsList = () => {
       ) : error ? (
         <p className="text-danger">Error: {error}</p>
       ) : (
-      <section
-        style={{
-          maxHeight: "calc(100dvh - 10em)",
-          overflowY: "auto",
-          paddingRight: "0.5rem",
-        }}
-        className="campaigns-list-section"
-      >
-        <div className="d-flex flex-wrap gap-4 campaigns-list-container">
-          {mappedCampaigns.length ? (
-            mappedCampaigns
-          ) : (
-            <p>No campaigns found.</p>
-          )}
-        </div>
+      <section className="campaigns-list-container">
+        {mappedCampaigns.length ? (
+          mappedCampaigns
+        ) : (
+          <p>No campaigns found.</p>
+        )}
       </section>
       )}
     </div>
