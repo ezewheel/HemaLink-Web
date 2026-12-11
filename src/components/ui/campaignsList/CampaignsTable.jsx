@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo, useContext, forwardRef, useImperat
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
-import { getBloodRequests, formatBloodType, formatCampaignDate, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
+import StatusBadge from '../shared/statusBadge/StatusBadge';
+import { getBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
 
@@ -137,15 +138,21 @@ const CampaignsTable = forwardRef((props, ref) => {
               <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
               <td data-label="Location">{c.address}</td>
               <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
-              <td data-label="Status">{c.requestStatus}</td>
-              <td>
-                <button className="btn small" onClick={() => handleEdit(c)}>
-                  Edit
-                </button>
-                {isAdmin && (
-                  <button className="btn small danger" onClick={() => handleDelete(c.requestId)}>
-                    Delete
-                  </button>
+              <td data-label="Status"><StatusBadge status={c.requestStatus} /></td>
+              <td data-label="Actions">
+                {(canEditCampaign(c) || isAdmin) && (
+                  <div className="row-actions">
+                    {canEditCampaign(c) && (
+                      <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                        Edit
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(c.requestId)}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 )}
               </td>
             </tr>

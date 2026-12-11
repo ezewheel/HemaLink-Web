@@ -1,7 +1,8 @@
 import { useState, useContext } from "react";
-import { Form, Button, Alert } from "react-bootstrap";
+import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import AuthContext from "../../../services/authContext/AuthContext.js";
 import useLowercaseEmail from "../../../hooks/useLowercaseEmail";
+import useAsyncAction from "../../../hooks/useAsyncAction";
 import logo from "../../../assets/hemalink_isotype.png";
 
 const Register = () => {
@@ -10,6 +11,7 @@ const Register = () => {
   const [password, setPassword] = useState("");
   const [success, setSuccess] = useState(null);
   const [error, setError] = useState(null);
+  const [pending, run] = useAsyncAction();
   const [emailError, setEmailError] = useState(null);
   const { setModalView, register } = useContext(AuthContext);
 
@@ -18,7 +20,8 @@ const Register = () => {
     setError(null);
     setSuccess(null);
     setEmailError(null);
-    const res = await register(name, email, password);
+    const res = await run(() => register(name, email, password));
+    if (!res) return;
     if (res.ok) {
       setSuccess("Registration successful! Your account is pending approval.");
       setTimeout(() => setModalView("login"), 2000);
@@ -45,6 +48,7 @@ const Register = () => {
           <Form.Control
             type="text"
             placeholder="Entity / Organization Name"
+            autoComplete="organization"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -54,6 +58,7 @@ const Register = () => {
           <Form.Control
             type="email"
             placeholder="Contact Email"
+            autoComplete="username"
             value={email}
             onChange={(e) => { setEmail(e); setEmailError(null); }}
             isInvalid={!!emailError}
@@ -65,6 +70,7 @@ const Register = () => {
           <Form.Control
             type="password"
             placeholder="Password"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -72,7 +78,8 @@ const Register = () => {
         </Form.Group>
 
         <div className="d-grid mb-3">
-          <Button type="submit" variant="danger">
+          <Button type="submit" variant="danger" className="ms-0" disabled={pending}>
+            {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
             Register as Donor Entity
           </Button>
         </div>

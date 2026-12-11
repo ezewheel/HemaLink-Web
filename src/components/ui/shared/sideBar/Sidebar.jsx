@@ -3,7 +3,7 @@ import { useContext } from "react";
 import ThemeContext from "../../../../services/themeContext/ThemeContext";
 import AuthContext from "../../../../services/authContext/AuthContext";
 import { THEME } from "../../../../services/themeContext/ThemeContext.const";
-import { ROLES } from "../../../../services/authContext/auth.utils";
+import { ROLES, getAccountName } from "../../../../services/authContext/auth.utils";
 import logo from "../../../../assets/hemalink_isotype.svg";
 
 import {
@@ -28,11 +28,15 @@ import {
   cilList,
 } from "@coreui/icons";
 
-const ROLE_LABELS = { 0: 'User', 1: 'Mod', 2: 'Admin' };
+const ROLE_LABELS = {
+  [ROLES.REQUESTER]: "Entity",
+  [ROLES.MODERATOR]: "Moderator",
+  [ROLES.ADMIN]: "Admin",
+};
 
 const Sidebar = () => {
   const { theme, onChangeTheme } = useContext(ThemeContext);
-  const { isAuthenticated, role, setShowAuthModal, logout } = useContext(AuthContext);
+  const { isAuthenticated, user, role, setShowAuthModal, logout } = useContext(AuthContext);
   const handleToggleTheme = () => {
     onChangeTheme();
   };
@@ -103,9 +107,10 @@ const Sidebar = () => {
       <CSidebarFooter className="px-3 py-3">
         <div className="d-flex flex-column gap-2">
           {isAuthenticated && (
-            <span className="nav-link" style={{ fontSize: '0.85rem', cursor: 'default', pointerEvents: 'none' }}>
-              <strong>Type:</strong> {ROLE_LABELS[role] ?? 'Unknown'}
-            </span>
+            <div style={{ fontSize: "0.85rem", overflowWrap: "anywhere" }}>
+              <div className="fw-semibold">{getAccountName(user)}</div>
+              <div className="opacity-75">{ROLE_LABELS[role] ?? "Unknown"}</div>
+            </div>
           )}
           <CNavLink
             onClick={handleToggleTheme}

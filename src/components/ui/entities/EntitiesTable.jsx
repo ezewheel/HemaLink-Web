@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useMemo, useContext } from 'react';
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
-import { getRequesters, getPendingRequesters, formatAdmissionStatus, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
+import StatusBadge from '../shared/statusBadge/StatusBadge';
+import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
+import useAsyncAction from '../../../hooks/useAsyncAction';
+import { CSpinner } from '@coreui/react';
+import { Form } from 'react-bootstrap';
 
 const EntitiesTable = () => {
   const { isAuthenticated, role } = useContext(AuthContext);
@@ -14,6 +18,8 @@ const EntitiesTable = () => {
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const [filter, setFilter] = useState('all');
+  const [pending, run] = useAsyncAction();
+  const [busy, setBusy] = useState(null); // { id, action } del botón que se tocó
 
   const fetchData = (selectedFilter) => {
     setLoading(true);
@@ -32,23 +38,23 @@ const EntitiesTable = () => {
     setFilter(e.target.value);
   };
 
-  const handleAccept = async (id) => {
+  const runAdmission = (id, action, request) => run(async () => {
+    setBusy({ id, action });
     try {
-      await acceptRequester(id);
+      await request(id);
       fetchData(filter);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(null);
     }
-  };
+  });
 
-  const handleReject = async (id) => {
-    try {
-      await rejectRequester(id);
-      fetchData(filter);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  const handleAccept = (id) => runAdmission(id, 'accept', acceptRequester);
+  const handleReject = (id) => runAdmission(id, 'reject', rejectRequester);
+
+  const spinnerFor = (id, action) =>
+    busy?.id === id && busy.action === action && <CSpinner size="sm" className="me-1" aria-hidden="true" />;
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -103,18 +109,17 @@ const EntitiesTable = () => {
     <div className="donors-container">
       <div className="donors-toolbar">
         <div className="toolbar-left">
-          <label className="sort-label">Filter:</label>
-          <select value={filter} onChange={handleFilterChange}>
+          <label className="sort-label" htmlFor="entity-filter">Filter:</label>
+          <Form.Select id="entity-filter" size="sm" className="w-auto" value={filter} onChange={handleFilterChange}>
             <option value="all">All Entities</option>
             <option value="pending">Pending Approval</option>
-          </select>
+          </Form.Select>
         </div>
       </div>
 
       <table className="donors-table">
         <thead>
           <tr>
-            <th>ID</th>
             <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('name')}>
               Name{sortIndicator('name')}
             </th>
@@ -122,43 +127,40 @@ const EntitiesTable = () => {
               Email{sortIndicator('email')}
             </th>
             <th>Status</th>
-            <th>Approval</th>
-            {isAdmin && <th>Actions</th>}
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           {sorted.map((e) => (
             <tr key={e.id}>
-              <td data-label="ID">{e.id}</td>
               <td data-label="Name">{e.name}</td>
               <td data-label="Email">{e.email}</td>
               <td data-label="Status">
-                <span style={{
-                  color: e.admissionStatus === 0 ? '#e6a817' : e.admissionStatus === 1 ? '#28a745' : e.admissionStatus === 2 ? '#dc3545' : 'inherit',
-                  fontWeight: 600
-                }}>
-                  {formatAdmissionStatus(e.admissionStatus)}
-                </span>
+                <StatusBadge status={formatAdmissionStatus(e.admissionStatus)} />
               </td>
-              <td data-label="Approval">
-                {e.admissionStatus === 0 && (
-                  <>
-                    <button className="btn small primary" onClick={() => handleAccept(e.id)}>
-                      Approve
-                    </button>
-                    <button className="btn small danger" onClick={() => handleReject(e.id)}>
-                      Reject
-                    </button>
-                  </>
+              <td data-label="Actions">
+                {(e.admissionStatus === ADMISSION_PENDING || isAdmin) && (
+                  <div className="row-actions">
+                    {e.admissionStatus === ADMISSION_PENDING && (
+                      <>
+                        <button className="btn btn-sm btn-outline-success" onClick={() => handleAccept(e.id)} disabled={pending}>
+                          {spinnerFor(e.id, 'accept')}
+                          Approve
+                        </button>
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleReject(e.id)} disabled={pending}>
+                          {spinnerFor(e.id, 'reject')}
+                          Reject
+                        </button>
+                      </>
+                    )}
+                    {isAdmin && (
+                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(e.id)}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 )}
               </td>
-              {isAdmin && (
-                <td data-label="Actions">
-                  <button className="btn small danger" onClick={() => handleDelete(e.id)}>
-                    Delete
-                  </button>
-                </td>
-              )}
             </tr>
           ))}
         </tbody>

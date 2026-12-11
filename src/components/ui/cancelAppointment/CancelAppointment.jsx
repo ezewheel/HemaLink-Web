@@ -1,75 +1,65 @@
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Alert, Button, Card, Spinner } from 'react-bootstrap';
 import { cancelAppointment } from './cancel.services.js';
+import useAsyncAction from '../../../hooks/useAsyncAction';
+import logo from '../../../assets/hemalink_isotype.svg';
+
+const INVALID_LINK_MESSAGE = 'This cancellation link is not valid. Please check that you opened the complete link from your email.';
+
+// Resultados en los que reintentar no cambia nada: se muestra el aviso y se saca el botón.
+const FINAL_ERRORS = {
+  'Appointment is already cancelled.': { variant: 'info', message: 'This appointment was already cancelled. There is nothing else to do.' },
+  'Blood request is not active.': { variant: 'warning', message: 'This campaign is no longer active, so the appointment cannot be cancelled.' },
+  'Invalid cancellation token.': { variant: 'danger', message: INVALID_LINK_MESSAGE },
+  'Blood request not found.': { variant: 'danger', message: INVALID_LINK_MESSAGE },
+};
+
+const toResult = (err) => {
+  const known = FINAL_ERRORS[err.message];
+  if (known) return { ...known, final: true };
+  // Otro 400 es un link mal armado (por ejemplo, un id que no es un número).
+  if (err.status === 400) return { variant: 'danger', message: INVALID_LINK_MESSAGE, final: true };
+  return { variant: 'danger', message: "We couldn't cancel your appointment. Please try again in a few minutes.", final: false };
+};
 
 const CancelAppointment = () => {
   const { bloodRequestId, cancellationToken } = useParams();
-  const [status, setStatus] = useState('loading');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [result, setResult] = useState(null);
+  const [pending, run] = useAsyncAction();
 
-  useEffect(() => {
-    async function performCancellation() {
-      try {
-        await cancelAppointment(bloodRequestId, cancellationToken);
-        setStatus('success');
-      } catch (err) {
-        console.error('Cancellation error:', err);
-        setStatus('error');
-        setErrorMessage(err.message || 'An unexpected error occurred while trying to cancel the appointment.');
-      }
+  const handleCancel = () => run(async () => {
+    setResult(null);
+    try {
+      await cancelAppointment(bloodRequestId, cancellationToken);
+      setResult({ variant: 'success', message: 'Your appointment was cancelled and the spot is now available for another donor.', final: true });
+    } catch (err) {
+      setResult(toResult(err));
     }
-
-    if (bloodRequestId && cancellationToken) {
-      performCancellation();
-    } else {
-      setStatus('error');
-      setErrorMessage('Incomplete cancellation information in the URL.');
-    }
-  }, [bloodRequestId, cancellationToken]);
+  });
 
   return (
-    <div style={{ 
-      position: 'fixed', 
-      top: 0, 
-      left: 0, 
-      width: '100vw', 
-      height: '100vh', 
-      backgroundColor: '#ffffff', 
-      zIndex: 9999, 
-      display: 'flex', 
-      justifyContent: 'center', 
-      alignItems: 'center', 
-      fontFamily: 'sans-serif' 
-    }}>
-      <div className="cancel-card" style={{ 
-        maxWidth: '500px', 
-        width: '90%', 
-        textAlign: 'center', 
-        border: '1px solid #ddd', 
-        borderRadius: '8px', 
-        padding: '30px',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-      }}>
-        <h2 style={{ marginBottom: '20px' }}>Appointment Management</h2>
-        
-        {status === 'loading' && (
-          <p>Processing your cancellation request...</p>
-        )}
+    <div className="d-flex p-3 overflow-auto" style={{ height: '100dvh' }}>
+      <Card className="m-auto w-100 text-center shadow-sm" style={{ maxWidth: 480 }}>
+        <Card.Body className="p-4">
+          <img src={logo} alt="HemaLink" className="mb-3" style={{ width: 64, height: 64 }} />
+          <h1 className="fs-3 mb-3">Cancel appointment</h1>
 
-        {status === 'success' && (
-          <div style={{ color: '#28a745' }}>
-            <p><strong>Appointment cancelled successfully</strong></p>
-            <p style={{ color: '#666', fontSize: '14px' }}>The slot has been released for other donors.</p>
-          </div>
-        )}
+          {result && <Alert variant={result.variant}>{result.message}</Alert>}
 
-        {status === 'error' && (
-          <div style={{ color: '#dc3545' }}>
-            <p><strong>There was an unexpected error and we couldn't cancel the appointment</strong></p>
-            <p style={{ fontSize: '14px', backgroundColor: '#fff5f5', padding: '10px', borderRadius: '4px' }}>{errorMessage}</p>
-          </div>
-        )}
-      </div>
+          {!result?.final && (
+            <>
+              <p>Are you sure you want to cancel your donation appointment? This can&apos;t be undone.</p>
+              <Button variant="danger" className="w-100 mb-3 ms-0" onClick={handleCancel} disabled={pending}>
+                {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
+                Cancel my appointment
+              </Button>
+            </>
+          )}
+
+          <Link to="/">Back to campaigns</Link>
+        </Card.Body>
+      </Card>
     </div>
   );
 };

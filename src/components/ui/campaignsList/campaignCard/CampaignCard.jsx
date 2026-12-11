@@ -1,9 +1,10 @@
-import { Card, Button, Badge, Modal, Form } from "react-bootstrap";
+import { Card, Button, Badge, Modal, Form, ProgressBar, Spinner } from "react-bootstrap";
 import { useState } from "react";
 import CIcon from "@coreui/icons-react";
-import { cilCalendar, cilLocationPin, cilDrop } from "@coreui/icons";
+import { cilCalendar, cilLocationPin } from "@coreui/icons";
 import { signUpToDonate, formatBloodType, formatCampaignDate } from "../campaigns.services";
 import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
+import useAsyncAction from "../../../../hooks/useAsyncAction";
 import "./campaignCard.css";
 
 const CampaignCard = ({
@@ -26,6 +27,7 @@ const CampaignCard = ({
   const [localRemaining, setLocalRemaining] = useState(remainingUnits);
   const [localStatus, setLocalStatus] = useState(requestStatus);
   const [hasDonated, setHasDonated] = useState(false);
+  const [pending, run] = useAsyncAction();
 
   const openModal = () => setShow(true);
   const closeModal = () => {
@@ -52,24 +54,26 @@ const CampaignCard = ({
     ev.preventDefault();
     setSubmitted(true);
     if (!validate()) return;
-    try {
-      await signUpToDonate({
-        bloodRequestId: id,
-        donorName: fullName.trim(),
-        donorEmail: email.trim(),
-        donorPhone: phone.trim(),
-      });
-      const newRemaining = localRemaining - 1;
-      setLocalRemaining(newRemaining);
-      setHasDonated(true);
-      if (newRemaining <= 0) {
-        setLocalStatus("Completed");
+    await run(async () => {
+      try {
+        await signUpToDonate({
+          bloodRequestId: id,
+          donorName: fullName.trim(),
+          donorEmail: email.trim(),
+          donorPhone: phone.trim(),
+        });
+        const newRemaining = localRemaining - 1;
+        setLocalRemaining(newRemaining);
+        setHasDonated(true);
+        if (newRemaining <= 0) {
+          setLocalStatus("Completed");
+        }
+        closeModal();
+        setShowSuccess(true);
+      } catch (err) {
+        setErrors((prev) => ({ ...prev, api: err.message }));
       }
-      closeModal();
-      setShowSuccess(true);
-    } catch (err) {
-      setErrors((prev) => ({ ...prev, api: err.message }));
-    }
+    });
   };
   const getStatusColor = (status) => {
     switch (status) {
@@ -98,25 +102,25 @@ const CampaignCard = ({
     return colors[bloodType] || "dark";
   };
 
+  const registered = targetUnits - localRemaining;
+
   return (
     <Card
       key={id}
       className="d-flex flex-column campaign-card"
     >
       <Card.Body className="d-flex flex-column flex-grow-1">
-        <Card.Header className="bg-transparent border-0 p-0 m-0 d-flex justify-content-between align-items-center">
-          <Card.Title>{requesterName}</Card.Title>
-          <div className="d-flex flex-column gap-1 align-items-end">
-            {bloodTypesNeeded.map((bt) => (
-              <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
-                {formatBloodType(bt)}
-              </Badge>
-            ))}
-          </div>
-        </Card.Header>
-        <Card.Subtitle className={`mb-4 text-${getStatusColor(localStatus)}`}>
-          {localStatus}
-        </Card.Subtitle>
+        <div className="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+          <Card.Title className="mb-0">{requesterName}</Card.Title>
+          <span className={`text-${getStatusColor(localStatus)}`}>{localStatus}</span>
+        </div>
+        <div className="d-flex flex-wrap gap-1 mb-3">
+          {bloodTypesNeeded.map((bt) => (
+            <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
+              {formatBloodType(bt)}
+            </Badge>
+          ))}
+        </div>
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2">
             <CIcon icon={cilCalendar} className="nav-icon" />
@@ -126,23 +130,26 @@ const CampaignCard = ({
             <CIcon icon={cilLocationPin} className="nav-icon" />
             {address}
           </div>
-          <div className="d-flex align-items-center gap-2">
-            <CIcon icon={cilDrop} className="nav-icon" />
-            Registered Donors {targetUnits - localRemaining} / {targetUnits}
-          </div>
+        </div>
+        <div className="mt-auto">
+          <div className="small mb-1">{registered} of {targetUnits} donors</div>
+          <ProgressBar
+            now={registered}
+            max={targetUnits}
+            variant="danger"
+            className="donors-progress"
+            aria-label={`${registered} of ${targetUnits} donors registered`}
+          />
         </div>
         {!window.localStorage.getItem("hemalink-token") && (
-          <div className="d-flex justify-content-end mt-auto">
-            <Button
-              variant="outline-primary"
-              size="sm"
-              className="details-btn"
-              onClick={openModal}
-              disabled={localStatus === "Completed"}
-            >
-              {localStatus === "Completed" ? "Completed" : "I Want to Donate"}
-            </Button>
-          </div>
+          <Button
+            variant={localStatus === "Completed" ? "secondary" : "danger"}
+            className="w-100 ms-0 mt-3"
+            onClick={openModal}
+            disabled={localStatus === "Completed"}
+          >
+            {localStatus === "Completed" ? "Completed" : "I want to donate"}
+          </Button>
         )}
       </Card.Body>
 
@@ -152,7 +159,18 @@ const CampaignCard = ({
         </Modal.Header>
         <Modal.Body>
           <div className="mb-3">
-            <strong>Location:</strong> {address}
+            <div><strong>Date:</strong> {formatCampaignDate(requestDate)}</div>
+            <div><strong>Location:</strong> {address}</div>
+            <div className="d-flex align-items-center gap-2">
+              <strong>Blood types needed:</strong>
+              <div className="d-flex flex-wrap gap-1">
+                {bloodTypesNeeded.map((bt) => (
+                  <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
+                    {formatBloodType(bt)}
+                  </Badge>
+                ))}
+              </div>
+            </div>
           </div>
           <Form onSubmit={handleSubmit} noValidate>
             <Form.Group className="mb-2" controlId="fullName">
@@ -200,6 +218,10 @@ const CampaignCard = ({
               )}
             </Form.Group>
 
+            <p className="text-muted small mt-3 mb-0">
+              You'll receive a confirmation email with a link to cancel if you can't make it.
+            </p>
+
             {errors.api && (
               <div className="text-danger small mt-2">{errors.api}</div>
             )}
@@ -208,8 +230,9 @@ const CampaignCard = ({
               <Button variant="secondary" onClick={closeModal} className="me-2">
                 Cancel
               </Button>
-              <Button variant="primary" type="submit">
-                Sign Up
+              <Button variant="primary" type="submit" disabled={pending}>
+                {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
+                Confirm booking
               </Button>
             </div>
           </Form>
@@ -218,10 +241,10 @@ const CampaignCard = ({
 
       <Modal show={showSuccess} onHide={() => setShowSuccess(false)} centered>
         <Modal.Header closeButton>
-          <Modal.Title>Sign Up Successful</Modal.Title>
+          <Modal.Title>Booking confirmed</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <p>Thank you for signing up! You will be contacted by email soon.</p>
+          <p>Thank you! You'll receive a confirmation email shortly.</p>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="primary" onClick={() => setShowSuccess(false)}>

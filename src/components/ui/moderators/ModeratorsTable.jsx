@@ -136,15 +136,14 @@ const ModeratorsTable = forwardRef((props, ref) => {
     }
   };
 
-  if (loading) return <p className="mx-4">Loading moderators and admins…</p>;
-  if (error) return <p className="mx-4 text-danger">Error: {error}</p>;
+  if (loading) return <p>Loading moderators and admins…</p>;
+  if (error) return <p className="text-danger">Error: {error}</p>;
 
   return (
     <div className="donors-container">
       <table className="donors-table">
         <thead>
           <tr>
-            <th>ID</th>
             <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('name')}>
               Name{sortIndicator('name')}
             </th>
@@ -158,27 +157,28 @@ const ModeratorsTable = forwardRef((props, ref) => {
         <tbody>
           {sortedModerators.map((m) => (
             <tr key={`${m.type}-${m.id}`}>
-              <td data-label="ID">{m.id}</td>
               <td data-label="Name">{m.name}</td>
               <td data-label="Email">{m.email}</td>
               <td data-label="Type">{m.type}</td>
-              <td>
+              <td data-label="Actions">
                 {m.type === 'Moderator' && (
-                  <button className="btn small" onClick={() => handlePromote(m)}>
-                    Promote
-                  </button>
-                )}
-                {isAdmin && m.type === 'Moderator' && (
-                  <button className="btn small danger" onClick={() => handleDelete(m)}>
-                    Delete
-                  </button>
+                  <div className="row-actions">
+                    <button className="btn btn-sm btn-outline-secondary" onClick={() => handlePromote(m)}>
+                      Promote
+                    </button>
+                    {isAdmin && (
+                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(m)}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 )}
               </td>
             </tr>
           ))}
           {sortedModerators.length === 0 && (
             <tr>
-              <td colSpan="5" style={{ textAlign: 'center' }}>
+              <td colSpan="4" style={{ textAlign: 'center' }}>
                 No moderators or admins found.
               </td>
             </tr>

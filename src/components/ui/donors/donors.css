@@ -16,28 +16,8 @@
 	margin: 0;
 }
 
-.btn-add-round {
-	width: 32px;
-	height: 32px;
-	border-radius: 6px;
-	border: none;
-	background: var(--accent, #3b82f6);
-	color: #fff;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-	flex-shrink: 0;
-	padding: 0;
-}
-
-.btn-add-round:hover {
-	opacity: 0.85;
-}
-
 .donors-container {
-	padding: 12px;
-	margin: 0 24px;
+	padding: 12px 0;
 	overflow-x: auto
 }
 
@@ -98,21 +78,19 @@
 	margin-left: 6px
 }
 
-.btn.small {
-	padding: 4px 8px;
-	font-size: 0.9rem
+.row-actions {
+	display: flex;
+	gap: 6px
 }
 
-.btn.primary {
-	background: var(--accent, #3b82f6);
-	color: #fff;
-	border-color: transparent
+.row-actions .btn {
+	margin-left: 0;
+	white-space: nowrap
 }
 
-.btn.danger {
-	background: #ff4d4f;
-	color: #fff;
-	border-color: transparent
+/* El gris de Bootstrap sobre fondo oscuro parece un botón deshabilitado. */
+:root[data-bs-theme="dark"] .row-actions .btn-outline-secondary {
+	--bs-btn-color: #ced4da;
 }
 
 .modal {
@@ -166,11 +144,15 @@
 .modal .modal-content input,
 .modal .modal-content select,
 .modal .modal-content textarea {
-	background: var(--input-bg) !important;
+	background-color: var(--input-bg) !important;
 	color: var(--text-color) !important;
 	border: 1px solid var(--table-border) !important;
 	padding: 6px 8px;
 	border-radius: 4px;
+}
+
+.modal .modal-content .form-select {
+	padding-right: 2.25rem;
 }
 
 .modal .modal-content label {
@@ -180,8 +162,7 @@
 
 @media (max-width: 991px) {
 	.donors-container {
-		margin: 0;
-		padding: 8px;
+		padding: 8px 0;
 		overflow-x: visible;
 	}
 
@@ -194,12 +175,6 @@
 
 	.toolbar-left {
 		width: 100%;
-	}
-
-	.toolbar-left select {
-		width: auto;
-		padding: 6px 8px;
-		font-size: 0.85rem;
 	}
 
 	.toolbar-right {
@@ -272,10 +247,9 @@
 	}
 
 
-	.btn.small {
-		padding: 6px 12px;
-		font-size: 0.85rem;
-		margin-left: 0;
+	/* Fila sin acciones: no mostrar la etiqueta sola. */
+	.donors-table td:empty {
+		display: none;
 	}
 
 	.mt-2.mx-4 {
@@ -287,38 +261,5 @@
 	.mt-2.mx-4 .page-title-row h1 {
 		font-size: 1.4rem;
 		margin-bottom: 4px;
-	}
-}
-
-.fab-add {
-	display: none;
-}
-
-@media (max-width: 991px) {
-	.fab-add {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		position: fixed;
-		bottom: 76px;
-		right: 16px;
-		width: 48px;
-		height: 48px;
-		border-radius: 12px;
-		border: none;
-		background: var(--accent, #3b82f6);
-		color: #fff;
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-		cursor: pointer;
-		z-index: 999;
-		padding: 0;
-	}
-
-	.fab-add:hover {
-		opacity: 0.85;
-	}
-
-	.page-title-row .btn-add-round {
-		display: none;
 	}
 }

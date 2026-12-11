@@ -1,9 +1,11 @@
 import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, Button, Alert, Modal } from "react-bootstrap";
+import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import AuthContext from "../../../services/authContext/AuthContext.js";
+import { ROLES } from "../../../services/authContext/auth.utils.js";
 import { SESSION_EXPIRED_MESSAGE } from "../../../services/authFetch.js";
 import useLowercaseEmail from "../../../hooks/useLowercaseEmail";
+import useAsyncAction from "../../../hooks/useAsyncAction";
 import logo from "../../../assets/hemalink_isotype.png";
 
 const PENDING_ERROR = "Requester account is not accepted yet.";
@@ -21,15 +23,18 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const [showPending, setShowPending] = useState(false);
+  const [pending, run] = useAsyncAction();
   const { login, setModalView, sessionExpired } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError(null);
-    const res = await login(username, password);
+    setShowPending(false);
+    const res = await run(() => login(username, password));
+    if (!res) return;
     if (res.ok) {
-      navigate("/");
+      navigate(res.role === ROLES.REQUESTER ? "/your-campaigns" : "/");
     } else if (Array.isArray(res.errors) && res.errors.includes(PENDING_ERROR)) {
       setShowPending(true);
     } else {
@@ -41,6 +46,7 @@ const Login = () => {
     setUsername(email);
     setPassword(DEMO_PASSWORD);
     setError(null);
+    setShowPending(false);
   };
 
   return (
@@ -51,28 +57,20 @@ const Login = () => {
         <p className="text-muted" style={{ fontSize: '0.9rem' }}>Sign in to manage your campaigns and donations</p>
       </div>
 
-      {sessionExpired && !error && <Alert variant="warning">{SESSION_EXPIRED_MESSAGE}</Alert>}
+      {sessionExpired && !error && !showPending && <Alert variant="warning">{SESSION_EXPIRED_MESSAGE}</Alert>}
+      {showPending && (
+        <Alert variant="warning">
+          Your account is still pending approval by a moderator. You will be able to log in once it has been approved.
+        </Alert>
+      )}
       {error && <Alert variant="danger">{error}</Alert>}
-
-      <Modal show={showPending} onHide={() => setShowPending(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Account Pending Approval</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>Your account is still pending approval by a moderator. You will be able to log in once your account has been approved.</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowPending(false)}>
-            Close
-          </Button>
-        </Modal.Footer>
-      </Modal>
 
       <Form onSubmit={handleLogin}>
         <Form.Group className="mb-2" controlId="formUser">
           <Form.Control
             type="text"
             placeholder="Email"
+            autoComplete="username"
             value={username}
             onChange={setUsername}
             required
@@ -82,6 +80,7 @@ const Login = () => {
           <Form.Control
             type="password"
             placeholder="Password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -89,7 +88,8 @@ const Login = () => {
         </Form.Group>
 
         <div className="d-grid mb-3">
-          <Button type="submit" variant="danger">
+          <Button type="submit" variant="danger" className="ms-0" disabled={pending}>
+            {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
             Sign In
           </Button>
         </div>
@@ -100,7 +100,7 @@ const Login = () => {
         </div>
       </Form>
 
-      <div className="mt-4 p-3 rounded bg-light" style={{ fontSize: '0.85rem' }}>
+      <div className="mt-4 p-3 rounded bg-body-tertiary" style={{ fontSize: '0.85rem' }}>
         <div className="fw-semibold mb-1">Demo accounts</div>
         <div className="text-muted mb-2">
           Password for all: <code>{DEMO_PASSWORD}</code>. Click one to fill in the form.
@@ -111,7 +111,8 @@ const Login = () => {
               key={email}
               variant="outline-secondary"
               size="sm"
-              className="d-flex justify-content-between"
+              className="d-flex flex-wrap justify-content-between column-gap-2 ms-0"
+              style={{ "--bs-btn-color": "var(--bs-body-color)" }}
               onClick={() => fillDemoAccount(email)}
             >
               <span>{role}</span>

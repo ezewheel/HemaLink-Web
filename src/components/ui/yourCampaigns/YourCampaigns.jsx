@@ -1,21 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import { getOwnBloodRequests, formatBloodType, formatCampaignDate, REQUEST_STATUSES, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
+import { getOwnBloodRequests, formatBloodType, formatCampaignDate, REQUEST_STATUSES, canEditCampaign, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
 import CampaignForm from '../campaignsList/CampaignForm';
 import DeleteConfirm from '../donors/DeleteConfirm';
+import AddButton from '../shared/addButton/AddButton';
+import StatusBadge from '../shared/statusBadge/StatusBadge';
 import '../donors/donors.css';
 
-const addSvg = (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M8 2v12M2 8h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
-const STATUS_COLORS = {
-  Open: '#28a745',
-  Completed: '#007bff',
-  Expired: '#fd7e14',
-  Cancelled: '#dc3545',
-};
+const filterClass = (active) => `btn btn-sm ms-0 ${active ? 'btn-primary' : 'btn-outline-secondary'}`;
 
 const YourCampaigns = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -129,9 +120,7 @@ const YourCampaigns = () => {
     <div className="mt-2 mx-4">
       <div className="page-title-row">
         <h1>Your Campaigns</h1>
-        <button className="btn-add-round" onClick={handleAdd}>
-          {addSvg}
-        </button>
+        <AddButton label="New campaign" onClick={handleAdd} />
       </div>
       <CampaignForm
         visible={showForm}
@@ -144,17 +133,26 @@ const YourCampaigns = () => {
         visible={showCancel}
         onClose={() => setShowCancel(false)}
         onConfirm={confirmCancel}
-        itemName={cancelTarget ? cancelTarget.requesterName : 'this campaign'}
+        itemName={cancelTarget ? `your campaign on ${formatCampaignDate(cancelTarget.requestDate)}` : 'this campaign'}
         title="Confirm Cancel"
         actionLabel="Cancel Campaign"
         actionVerb="cancel"
       />
       <div className="d-flex flex-wrap gap-2 mt-3 mb-3">
+        <button
+          type="button"
+          className={filterClass(!statusFilter.length)}
+          aria-pressed={!statusFilter.length}
+          onClick={() => setStatusFilter([])}
+        >
+          All
+        </button>
         {REQUEST_STATUSES.map((s) => (
           <button
             key={s}
             type="button"
-            className={`btn btn-sm ${statusFilter.includes(s) ? 'btn-primary' : 'btn-outline-secondary'}`}
+            className={filterClass(statusFilter.includes(s))}
+            aria-pressed={statusFilter.includes(s)}
             onClick={() => toggleStatus(s)}
           >
             {s}
@@ -167,15 +165,12 @@ const YourCampaigns = () => {
       ) : error ? (
         <p className="text-danger">Error: {error}</p>
       ) : !sorted.length ? (
-        <p>You have no campaigns yet.</p>
+        <p>{statusFilter.length ? 'No campaigns match this filter.' : 'You have no campaigns yet.'}</p>
       ) : (
         <div className="donors-container">
           <table className="donors-table">
             <thead>
               <tr>
-                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requesterName')}>
-                  Entity{sortIndicator('requesterName')}
-                </th>
                 <th>Blood Types</th>
                 <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requestDate')}>
                   Date{sortIndicator('requestDate')}
@@ -189,24 +184,25 @@ const YourCampaigns = () => {
             <tbody>
               {sorted.map((c) => (
                 <tr key={c.requestId}>
-                  <td data-label="Entity">{c.requesterName}</td>
                   <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
                   <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
                   <td data-label="Address">{c.address}</td>
                   <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
                   <td data-label="Status">
-                    <span style={{ color: STATUS_COLORS[c.requestStatus] || 'inherit', fontWeight: 600 }}>
-                      {c.requestStatus}
-                    </span>
+                    <StatusBadge status={c.requestStatus} />
                   </td>
-                  <td>
-                    <button className="btn small" onClick={() => handleEdit(c)}>
-                      Edit
-                    </button>
-                    {c.requestStatus === 'Open' && (
-                      <button className="btn small danger" onClick={() => handleCancel(c)}>
-                        Cancel
-                      </button>
+                  <td data-label="Actions">
+                    {canEditCampaign(c) && (
+                      <div className="row-actions">
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                          Edit
+                        </button>
+                        {c.requestStatus === 'Open' && (
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
+                            Cancel
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -215,9 +211,6 @@ const YourCampaigns = () => {
           </table>
         </div>
       )}
-      <button className="fab-add" onClick={handleAdd}>
-        {addSvg}
-      </button>
     </div>
   );
 };
