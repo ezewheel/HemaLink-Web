@@ -1,3 +1,5 @@
+import { throwIfNotOk } from "../../../services/apiError.js";
+
 const API = import.meta.env.VITE_API_URL;
 
 export const cancelAppointment = async (requestId, token) => {
@@ -10,9 +12,7 @@ export const cancelAppointment = async (requestId, token) => {
     },
   });
 
-  if (!res.ok) {
-    throw new Error(`Error al cancelar: ${res.status}`);
-  }
+  await throwIfNotOk(res, "Cancel failed");
 
   return res.json().catch(() => ({}));
 };
