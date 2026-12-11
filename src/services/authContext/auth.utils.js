@@ -61,6 +61,13 @@ export function getRoleFromToken(token) {
   return null;
 }
 
+const EMAIL_CLAIM = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress";
+
+// Los tokens emitidos antes de que la API incluyera "name" solo traen el email.
+export function getAccountName(payload) {
+  return payload?.name || payload?.[EMAIL_CLAIM] || payload?.email || "";
+}
+
 // exp viene en segundos. Sin exp no se puede decidir acá: decide el backend (401).
 export function isTokenExpired(payload) {
   return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
