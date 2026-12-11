@@ -1,21 +1,15 @@
-import { Button } from "react-bootstrap";
-import { useNavigate } from "react-router";
+import { Link } from "react-router-dom";
+import logo from "../../assets/hemalink_isotype.svg";
 
-const NotFound = () => {
-  const navigate = useNavigate();
-
-  const handleGoBack = () => {
-    navigate("/");
-  };
-
-  return (
-    <div className="text-center mt-3">
-      <h2>Woops! Page not found.</h2>
-      <Button className="text-center" onClick={handleGoBack}>
-        Return
-      </Button>
+const NotFound = () => (
+  <div className="d-flex p-3 overflow-auto" style={{ height: "100dvh" }}>
+    <div className="m-auto text-center">
+      <img src={logo} alt="HemaLink" className="mb-3" style={{ width: 64, height: 64 }} />
+      <h1 className="fs-3">Page not found</h1>
+      <p className="text-body-secondary">The page you are looking for doesn&apos;t exist or was moved.</p>
+      <Link to="/" className="btn btn-danger ms-0">Back to campaigns</Link>
     </div>
-  );
-};
+  </div>
+);
 
 export default NotFound;
