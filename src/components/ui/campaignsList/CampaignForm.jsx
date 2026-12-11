@@ -8,6 +8,7 @@ import {
   CButton,
   CSpinner,
 } from '@coreui/react';
+import { Form } from 'react-bootstrap';
 import { ALL_BLOOD_TYPES, formatBloodType } from './campaigns.services';
 import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services';
 import useAsyncAction from '../../../hooks/useAsyncAction';
@@ -109,7 +110,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
           {showRequester && (
             <label>
               Requester
-              <select
+              <Form.Select
                 name="requesterId"
                 value={form.requesterId}
                 onChange={handleChange}
@@ -118,7 +119,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
                 {requesters.map((r) => (
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
-              </select>
+              </Form.Select>
               {errors.requesterId && <span className="text-danger small">{errors.requesterId}</span>}
             </label>
           )}
