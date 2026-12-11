@@ -48,6 +48,7 @@ const Register = () => {
           <Form.Control
             type="text"
             placeholder="Entity / Organization Name"
+            autoComplete="organization"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -57,6 +58,7 @@ const Register = () => {
           <Form.Control
             type="email"
             placeholder="Contact Email"
+            autoComplete="username"
             value={email}
             onChange={(e) => { setEmail(e); setEmailError(null); }}
             isInvalid={!!emailError}
@@ -68,6 +70,7 @@ const Register = () => {
           <Form.Control
             type="password"
             placeholder="Password"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -75,7 +78,7 @@ const Register = () => {
         </Form.Group>
 
         <div className="d-grid mb-3">
-          <Button type="submit" variant="danger" disabled={pending}>
+          <Button type="submit" variant="danger" className="ms-0" disabled={pending}>
             {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
             Register as Donor Entity
           </Button>
