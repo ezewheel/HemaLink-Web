@@ -80,6 +80,8 @@ const AuthContextProvider = ({ children }) => {
               setIsAuthenticated(true);
               setSessionExpired(false);
               setShowAuthModal(false);
+              resolve({ ...res, role: userRole });
+              return;
             }
           }
           resolve(res);

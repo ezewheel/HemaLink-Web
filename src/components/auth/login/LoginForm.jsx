@@ -2,6 +2,7 @@ import { useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { Form, Button, Alert, Modal, Spinner } from "react-bootstrap";
 import AuthContext from "../../../services/authContext/AuthContext.js";
+import { ROLES } from "../../../services/authContext/auth.utils.js";
 import { SESSION_EXPIRED_MESSAGE } from "../../../services/authFetch.js";
 import useLowercaseEmail from "../../../hooks/useLowercaseEmail";
 import useAsyncAction from "../../../hooks/useAsyncAction";
@@ -32,7 +33,7 @@ const Login = () => {
     const res = await run(() => login(username, password));
     if (!res) return;
     if (res.ok) {
-      navigate("/");
+      navigate(res.role === ROLES.REQUESTER ? "/your-campaigns" : "/");
     } else if (Array.isArray(res.errors) && res.errors.includes(PENDING_ERROR)) {
       setShowPending(true);
     } else {

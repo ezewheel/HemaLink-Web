@@ -17,6 +17,8 @@ const STATUS_COLORS = {
   Cancelled: '#dc3545',
 };
 
+const filterClass = (active) => `btn btn-sm ms-0 ${active ? 'btn-primary' : 'btn-outline-secondary'}`;
+
 const YourCampaigns = () => {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -144,17 +146,26 @@ const YourCampaigns = () => {
         visible={showCancel}
         onClose={() => setShowCancel(false)}
         onConfirm={confirmCancel}
-        itemName={cancelTarget ? cancelTarget.requesterName : 'this campaign'}
+        itemName={cancelTarget ? `your campaign on ${formatCampaignDate(cancelTarget.requestDate)}` : 'this campaign'}
         title="Confirm Cancel"
         actionLabel="Cancel Campaign"
         actionVerb="cancel"
       />
       <div className="d-flex flex-wrap gap-2 mt-3 mb-3">
+        <button
+          type="button"
+          className={filterClass(!statusFilter.length)}
+          aria-pressed={!statusFilter.length}
+          onClick={() => setStatusFilter([])}
+        >
+          All
+        </button>
         {REQUEST_STATUSES.map((s) => (
           <button
             key={s}
             type="button"
-            className={`btn btn-sm ${statusFilter.includes(s) ? 'btn-primary' : 'btn-outline-secondary'}`}
+            className={filterClass(statusFilter.includes(s))}
+            aria-pressed={statusFilter.includes(s)}
             onClick={() => toggleStatus(s)}
           >
             {s}
@@ -167,15 +178,12 @@ const YourCampaigns = () => {
       ) : error ? (
         <p className="text-danger">Error: {error}</p>
       ) : !sorted.length ? (
-        <p>You have no campaigns yet.</p>
+        <p>{statusFilter.length ? 'No campaigns match this filter.' : 'You have no campaigns yet.'}</p>
       ) : (
         <div className="donors-container">
           <table className="donors-table">
             <thead>
               <tr>
-                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requesterName')}>
-                  Entity{sortIndicator('requesterName')}
-                </th>
                 <th>Blood Types</th>
                 <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requestDate')}>
                   Date{sortIndicator('requestDate')}
@@ -189,7 +197,6 @@ const YourCampaigns = () => {
             <tbody>
               {sorted.map((c) => (
                 <tr key={c.requestId}>
-                  <td data-label="Entity">{c.requesterName}</td>
                   <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
                   <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
                   <td data-label="Address">{c.address}</td>
