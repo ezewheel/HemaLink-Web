@@ -171,12 +171,12 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
         </form>
       </CModalBody>
       <CModalFooter>
+        <CButton color="secondary" onClick={onClose}>
+          Cancel
+        </CButton>
         <CButton color="primary" onClick={submit} disabled={pending}>
           {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Save
-        </CButton>
-        <CButton color="secondary" onClick={onClose}>
-          Cancel
         </CButton>
       </CModalFooter>
     </CModal>

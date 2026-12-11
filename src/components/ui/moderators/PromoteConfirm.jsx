@@ -13,12 +13,12 @@ const PromoteConfirm = ({ visible = false, onClose, onConfirm, moderatorName = '
         Are you sure you want to promote <strong>{moderatorName}</strong> to Admin?
       </CModalBody>
       <CModalFooter>
+        <CButton color="secondary" onClick={onClose}>
+          Cancel
+        </CButton>
         <CButton color="warning" onClick={() => run(onConfirm)} disabled={pending}>
           {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Promote
-        </CButton>
-        <CButton color="secondary" onClick={onClose}>
-          Cancel
         </CButton>
       </CModalFooter>
     </CModal>

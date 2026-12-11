@@ -11,12 +11,12 @@ const DeleteConfirm = ({ visible = false, onClose, onConfirm, itemName = 'this i
       </CModalHeader>
       <CModalBody>Are you sure you want to {actionVerb} {itemName}?</CModalBody>
       <CModalFooter>
+        <CButton color="secondary" onClick={onClose}>
+          Close
+        </CButton>
         <CButton color="danger" onClick={() => run(onConfirm)} disabled={pending}>
           {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           {actionLabel}
-        </CButton>
-        <CButton color="secondary" onClick={onClose}>
-          Close
         </CButton>
       </CModalFooter>
     </CModal>

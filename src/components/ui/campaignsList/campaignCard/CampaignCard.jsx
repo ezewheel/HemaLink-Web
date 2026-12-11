@@ -156,7 +156,18 @@ const CampaignCard = ({
         </Modal.Header>
         <Modal.Body>
           <div className="mb-3">
-            <strong>Location:</strong> {address}
+            <div><strong>Date:</strong> {formatCampaignDate(requestDate)}</div>
+            <div><strong>Location:</strong> {address}</div>
+            <div className="d-flex align-items-center gap-2">
+              <strong>Blood types needed:</strong>
+              <div className="d-flex flex-wrap gap-1">
+                {bloodTypesNeeded.map((bt) => (
+                  <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
+                    {formatBloodType(bt)}
+                  </Badge>
+                ))}
+              </div>
+            </div>
           </div>
           <Form onSubmit={handleSubmit} noValidate>
             <Form.Group className="mb-2" controlId="fullName">
@@ -204,6 +215,10 @@ const CampaignCard = ({
               )}
             </Form.Group>
 
+            <p className="text-muted small mt-3 mb-0">
+              You'll receive a confirmation email with a link to cancel if you can't make it.
+            </p>
+
             {errors.api && (
               <div className="text-danger small mt-2">{errors.api}</div>
             )}
@@ -214,7 +229,7 @@ const CampaignCard = ({
               </Button>
               <Button variant="primary" type="submit" disabled={pending}>
                 {pending && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
-                Sign Up
+                Confirm booking
               </Button>
             </div>
           </Form>
@@ -223,10 +238,10 @@ const CampaignCard = ({
 
       <Modal show={showSuccess} onHide={() => setShowSuccess(false)} centered>
         <Modal.Header closeButton>
-          <Modal.Title>Sign Up Successful</Modal.Title>
+          <Modal.Title>Booking confirmed</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <p>Thank you for signing up! You will be contacted by email soon.</p>
+          <p>Thank you! You'll receive a confirmation email shortly.</p>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="primary" onClick={() => setShowSuccess(false)}>
