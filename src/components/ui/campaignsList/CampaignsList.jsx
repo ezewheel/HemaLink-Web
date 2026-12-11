@@ -79,6 +79,12 @@ const CampaignsList = () => {
   return (
     <div className="mt-2 mx-4 campaigns-list-wrapper">
       <h1>Donations</h1>
+      {!isAuthenticated && (
+        <p className="public-intro">
+          HemaLink connects hospitals that need blood with people willing to donate.
+          Choose a campaign and book your appointment, no account needed.
+        </p>
+      )}
       <CampaignSearch onSearch={handleSearchChange} search={search} />
       <hr />
       {loading ? (

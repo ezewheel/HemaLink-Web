@@ -20,7 +20,7 @@ const Dashboard = () => {
   }, []);
 
   return (
-    <div className="app">
+    <div className={isAuthenticated ? "app" : "app app-public"}>
       <AuthModal />
       {isAuthenticated && isMobile ? (
         <>
