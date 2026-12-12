@@ -121,13 +121,16 @@ const YourCampaigns = () => {
         <h1>Your Campaigns</h1>
         <AddButton label="New campaign" onClick={handleAdd} />
       </div>
-      <CampaignForm
-        visible={showForm}
-        initial={editing}
-        onClose={() => { setShowForm(false); setEditing(null); }}
-        onSave={handleSave}
-        hideRequester
-      />
+      {/* Se monta en cada apertura: así "New campaign" arranca vacío. */}
+      {showForm && (
+        <CampaignForm
+          visible={showForm}
+          initial={editing}
+          onClose={() => { setShowForm(false); setEditing(null); }}
+          onSave={handleSave}
+          hideRequester
+        />
+      )}
       <DeleteConfirm
         visible={showCancel}
         onClose={() => setShowCancel(false)}
