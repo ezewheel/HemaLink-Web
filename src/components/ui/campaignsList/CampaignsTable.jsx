@@ -145,16 +145,15 @@ const CampaignsTable = forwardRef((props, ref) => {
               <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
               <td data-label="Status"><StatusBadge status={c.requestStatus} /></td>
               <td data-label="Actions">
-                {(canEditCampaign(c) || isAdmin) && (
+                {/* Una campaña vencida, cancelada o que ya pasó no se puede editar ni cancelar. */}
+                {canEditCampaign(c) && (
                   <div className="row-actions">
-                    {canEditCampaign(c) && (
-                      <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
-                        Edit
-                      </button>
-                    )}
+                    <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                      Edit
+                    </button>
                     {isAdmin && (
                       <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(c.requestId)}>
-                        Delete
+                        Cancel
                       </button>
                     )}
                   </div>
@@ -169,7 +168,11 @@ const CampaignsTable = forwardRef((props, ref) => {
         visible={showDelete}
         onClose={() => setShowDelete(false)}
         onConfirm={confirmDelete}
-        itemName={deleteTarget ? deleteTarget.requesterName : 'this campaign'}
+        itemName={deleteTarget ? `the campaign of ${deleteTarget.requesterName} on ${formatCampaignDate(deleteTarget.requestDate)}` : 'this campaign'}
+        title="Confirm Cancel"
+        actionLabel="Cancel Campaign"
+        actionVerb="cancel"
+        details="Registered donors will be notified by email."
       />
 
       {showForm && (

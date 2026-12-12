@@ -108,7 +108,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
         <CModalTitle>{initial ? 'Edit Campaign' : 'New Campaign'}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <form onSubmit={submit} className="donor-form">
+        <form id="campaign-form" onSubmit={submit} className="donor-form" noValidate>
           {showRequester && (
             <label>
               Requester
@@ -180,7 +180,8 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
         <CButton color="secondary" onClick={onClose}>
           Cancel
         </CButton>
-        <CButton color="primary" onClick={submit} disabled={pending}>
+        {/* Fuera del <form>, pero asociado a él: Enter en cualquier campo también guarda. */}
+        <CButton color="primary" type="submit" form="campaign-form" disabled={pending}>
           {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Save
         </CButton>

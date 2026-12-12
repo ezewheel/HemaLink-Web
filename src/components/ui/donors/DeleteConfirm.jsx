@@ -1,7 +1,7 @@
 import { CModal, CModalHeader, CModalTitle, CModalBody, CModalFooter, CButton, CSpinner } from '@coreui/react';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 
-const DeleteConfirm = ({ visible = false, onClose, onConfirm, itemName = 'this item', title = 'Confirm Delete', actionLabel = 'Delete', actionVerb = 'delete' }) => {
+const DeleteConfirm = ({ visible = false, onClose, onConfirm, itemName = 'this item', title = 'Confirm Delete', actionLabel = 'Delete', actionVerb = 'delete', details = null }) => {
   const [pending, run] = useAsyncAction();
 
   return (
@@ -9,7 +9,10 @@ const DeleteConfirm = ({ visible = false, onClose, onConfirm, itemName = 'this i
       <CModalHeader>
         <CModalTitle>{title}</CModalTitle>
       </CModalHeader>
-      <CModalBody>Are you sure you want to {actionVerb} {itemName}?</CModalBody>
+      <CModalBody>
+        <p className="mb-0">Are you sure you want to {actionVerb} {itemName}?</p>
+        {details && <p className="text-muted small mt-2 mb-0">{details}</p>}
+      </CModalBody>
       <CModalFooter>
         <CButton color="secondary" onClick={onClose}>
           Close

@@ -174,7 +174,13 @@ const EntitiesTable = () => {
         </tbody>
       </table>
 
-      <DeleteConfirm visible={showDelete} onClose={() => setShowDelete(false)} onConfirm={confirmDelete} itemName={deleteTarget ? deleteTarget.name : 'this entity'} />
+      <DeleteConfirm
+        visible={showDelete}
+        onClose={() => setShowDelete(false)}
+        onConfirm={confirmDelete}
+        itemName={deleteTarget ? deleteTarget.name : 'this entity'}
+        details="Its upcoming campaigns will be cancelled and registered donors will be notified by email."
+      />
     </div>
   );
 };

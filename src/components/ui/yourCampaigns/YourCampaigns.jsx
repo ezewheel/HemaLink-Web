@@ -139,6 +139,7 @@ const YourCampaigns = () => {
         title="Confirm Cancel"
         actionLabel="Cancel Campaign"
         actionVerb="cancel"
+        details="Registered donors will be notified by email."
       />
       <div className="d-flex flex-wrap gap-2 mt-3 mb-3">
         <button
