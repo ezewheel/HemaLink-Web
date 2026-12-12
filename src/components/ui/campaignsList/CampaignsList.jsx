@@ -3,6 +3,7 @@ import CampaignCard from "./campaignCard/CampaignCard.jsx";
 import CampaignSearch from "./CampaignSearch.jsx";
 import CampaignsTable from "./CampaignsTable.jsx";
 import AddButton from "../shared/addButton/AddButton";
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
 import { getBloodRequests } from "./campaigns.services";
@@ -15,6 +16,7 @@ const CampaignsList = () => {
   const [error, setError] = useState(null);
   const { isAuthenticated, role } = useContext(AuthContext);
   const tableRef = useRef(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -24,7 +26,7 @@ const CampaignsList = () => {
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
 
   const handleSearchChange = (searchValue) => {
     setSearch(searchValue);
@@ -78,9 +80,9 @@ const CampaignsList = () => {
       <CampaignSearch onSearch={handleSearchChange} search={search} />
       <hr />
       {loading ? (
-        <p>Loading campaigns...</p>
+        <LoadingMessage>Loading campaigns...</LoadingMessage>
       ) : error ? (
-        <p className="text-danger">Error: {error}</p>
+        <LoadError title="Couldn't load the campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : (
       <section className="campaigns-list-container">
         {mappedCampaigns.length ? (

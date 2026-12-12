@@ -4,6 +4,7 @@ import CampaignForm from '../campaignsList/CampaignForm';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import AddButton from '../shared/addButton/AddButton';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import '../donors/donors.css';
 
 const filterClass = (active) => `btn btn-sm ms-0 ${active ? 'btn-primary' : 'btn-outline-secondary'}`;
@@ -19,6 +20,7 @@ const YourCampaigns = () => {
   const [editing, setEditing] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [showCancel, setShowCancel] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const fetchCampaigns = (statuses) => {
     setLoading(true);
@@ -36,7 +38,7 @@ const YourCampaigns = () => {
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [statusFilter]);
+  }, [statusFilter, reloadKey]);
 
   const toggleStatus = (s) => {
     setStatusFilter((prev) =>
@@ -161,9 +163,9 @@ const YourCampaigns = () => {
       </div>
       <hr />
       {loading ? (
-        <p>Loading your campaigns...</p>
+        <LoadingMessage>Loading your campaigns...</LoadingMessage>
       ) : error ? (
-        <p className="text-danger">Error: {error}</p>
+        <LoadError title="Couldn't load your campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : !sorted.length ? (
         <p>{statusFilter.length ? 'No campaigns match this filter.' : 'You have no campaigns yet.'}</p>
       ) : (

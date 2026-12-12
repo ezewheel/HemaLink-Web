@@ -1,22 +1,23 @@
 import { useState, useMemo, useEffect } from 'react';
 import './donors.css';
 import { getRequesters } from './donors.services.js';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 
 const DonorsTable = () => {
   const [donors, setDonors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    async function fetchDonors() {
-      try {
-        const apiDonors = await getRequesters();
-
-        setDonors(apiDonors);
-      } catch (err) {
-        console.error('Error fetching donors:', err);
-      }
-    }
-    fetchDonors();
-  }, []);
+    let cancelled = false;
+    setLoading(true);
+    getRequesters()
+      .then((data) => { if (!cancelled) { setDonors(data); setError(null); } })
+      .catch((err) => { if (!cancelled) setError(err.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [reloadKey]);
 
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
@@ -50,6 +51,10 @@ const DonorsTable = () => {
     });
     return copy;
   }, [donors, sortKey, sortDir]);
+
+  if (loading) return <LoadingMessage>Loading donors...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the donors." message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
+  if (!donors.length) return <p>No donors have booked an appointment yet.</p>;
 
   return (
     <div className="donors-container">

@@ -3,6 +3,7 @@ import '../donors/donors.css';
 import ModeratorForm from './ModeratorForm';
 import PromoteConfirm from './PromoteConfirm';
 import DeleteConfirm from '../donors/DeleteConfirm';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
 import {
@@ -136,8 +137,8 @@ const ModeratorsTable = forwardRef((props, ref) => {
     }
   };
 
-  if (loading) return <p>Loading moderators and admins…</p>;
-  if (error) return <p className="text-danger">Error: {error}</p>;
+  if (loading) return <LoadingMessage>Loading moderators and admins...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the moderators." message={error} onRetry={fetchModerators} />;
 
   return (
     <div className="donors-container">

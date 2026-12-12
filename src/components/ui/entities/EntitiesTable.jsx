@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useContext } from 'react';
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
@@ -102,8 +103,8 @@ const EntitiesTable = () => {
     return copy;
   }, [items, sortKey, sortDir]);
 
-  if (loading) return <p>Loading entities...</p>;
-  if (error) return <p className="text-danger">Error: {error}</p>;
+  if (loading) return <LoadingMessage>Loading entities...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the entities." message={error} onRetry={() => fetchData(filter)} />;
 
   return (
     <div className="donors-container">

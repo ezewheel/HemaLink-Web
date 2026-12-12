@@ -3,6 +3,7 @@ import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
@@ -19,6 +20,7 @@ const CampaignsTable = forwardRef((props, ref) => {
   const [showDelete, setShowDelete] = useState(false);
   const [sortKey, setSortKey] = useState('requestDate');
   const [sortDir, setSortDir] = useState('desc');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +30,7 @@ const CampaignsTable = forwardRef((props, ref) => {
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -109,8 +111,8 @@ const CampaignsTable = forwardRef((props, ref) => {
     return copy;
   }, [campaigns, sortKey, sortDir]);
 
-  if (loading) return <p>Loading campaigns...</p>;
-  if (error) return <p className="text-danger">Error: {error}</p>;
+  if (loading) return <LoadingMessage>Loading campaigns...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
 
   return (
     <div className="donors-container">
