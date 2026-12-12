@@ -43,6 +43,41 @@ export const formatCampaignDate = (iso) => {
   return `${day} · ${campaignTimeFormat.format(date)}`;
 };
 
+// El formulario de campaña también trabaja en hora argentina, sea cual sea la zona del navegador.
+const campaignPartsFormat = new Intl.DateTimeFormat("en-US", {
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  hourCycle: "h23", timeZone: CAMPAIGN_TIME_ZONE,
+});
+
+const campaignParts = (date) => Object.fromEntries(
+  campaignPartsFormat.formatToParts(date)
+    .filter((p) => p.type !== "literal")
+    .map((p) => [p.type, Number(p.value)])
+);
+
+const pad = (n) => String(n).padStart(2, "0");
+
+// Fecha ISO -> valor de <input type="datetime-local"> en hora argentina: "2026-12-03T10:00".
+export const toCampaignInputValue = (iso) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const p = campaignParts(date);
+  return `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
+};
+
+// Lo inverso: el valor del input, leído como hora argentina, como Date. null si no es válido.
+export const fromCampaignInputValue = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(value ?? "");
+  if (!match) return null;
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const asUtc = Date.UTC(year, month - 1, day, hour, minute);
+  // Diferencia entre la hora argentina y UTC en ese momento (hoy siempre 3 horas: no hay horario de verano).
+  const p = campaignParts(new Date(asUtc));
+  const offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - asUtc;
+  return new Date(asUtc - offset);
+};
+
 export const toApiBloodType = (label) => BLOOD_TYPE_API_KEYS[label] || label;
 
 const toIntBloodTypes = (types) => types.map((t) => BLOOD_TYPE_INT[t] ?? t);

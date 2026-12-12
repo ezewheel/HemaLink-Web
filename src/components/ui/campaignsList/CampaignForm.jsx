@@ -9,16 +9,9 @@ import {
   CSpinner,
 } from '@coreui/react';
 import { Form } from 'react-bootstrap';
-import { ALL_BLOOD_TYPES, formatBloodType } from './campaigns.services';
+import { ALL_BLOOD_TYPES, formatBloodType, toCampaignInputValue, fromCampaignInputValue } from './campaigns.services';
 import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services';
 import useAsyncAction from '../../../hooks/useAsyncAction';
-
-const toDatetimeLocal = (iso) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
 const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideRequester = false }) => {
   const isEditing = !!initial;
@@ -47,7 +40,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
     if (initial) {
       setForm({
         requesterId: '',
-        requestDate: toDatetimeLocal(initial.requestDate),
+        requestDate: toCampaignInputValue(initial.requestDate),
         address: initial.address || '',
         bloodTypesNeeded: initial.bloodTypesNeeded || [],
         targetUnits: initial.targetUnits ?? 1,
@@ -78,8 +71,10 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   const validate = () => {
     const e = {};
     if (showRequester && !form.requesterId) e.requesterId = 'Select a requester';
+    const requestDate = fromCampaignInputValue(form.requestDate);
     if (!form.requestDate) e.requestDate = 'Date is required';
-    else if (!isEditing && new Date(form.requestDate) < new Date()) e.requestDate = 'Date cannot be in the past';
+    else if (!requestDate) e.requestDate = 'Enter a valid date and time';
+    else if (requestDate < new Date()) e.requestDate = 'Date cannot be in the past';
     if (!form.address.trim()) e.address = 'Address is required';
     if (!form.bloodTypesNeeded.length) e.bloodTypesNeeded = 'Select at least one blood type';
     if (!form.targetUnits || form.targetUnits < 1) e.targetUnits = 'Must be at least 1';
@@ -91,7 +86,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
     e.preventDefault();
     if (!validate()) return;
     const payload = {
-      requestDate: new Date(form.requestDate).toISOString(),
+      requestDate: fromCampaignInputValue(form.requestDate).toISOString(),
       address: form.address.trim(),
       bloodTypesNeeded: form.bloodTypesNeeded,
       targetUnits: form.targetUnits,
@@ -130,8 +125,10 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
               name="requestDate"
               value={form.requestDate}
               onChange={handleChange}
-              {...(!isEditing ? { min: toDatetimeLocal(new Date().toISOString()) } : {})}
+              min={toCampaignInputValue(new Date().toISOString())}
+              aria-describedby="campaign-date-help"
             />
+            <span id="campaign-date-help" className="text-muted small">Argentina time (UTC−3), as donors see it.</span>
             {errors.requestDate && <span className="text-danger small">{errors.requestDate}</span>}
           </label>
           <label>
