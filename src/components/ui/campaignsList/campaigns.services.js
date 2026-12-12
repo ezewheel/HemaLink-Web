@@ -155,8 +155,10 @@ export const cancelRequesterBloodRequest = async (requestId) => {
 
 export const REQUEST_STATUSES = ["Open", "Completed", "Expired", "Cancelled"];
 
-// La API rechaza editar campañas vencidas o canceladas.
-export const canEditCampaign = (campaign) => !["Expired", "Cancelled"].includes(campaign.requestStatus);
+// La API rechaza editar o cancelar campañas vencidas, canceladas o que ya pasaron
+// (una completa que pasó sigue figurando como "Completed").
+export const canEditCampaign = (campaign) =>
+  !["Expired", "Cancelled"].includes(campaign.requestStatus) && new Date(campaign.requestDate) > new Date();
 
 export const getOwnBloodRequests = async (statuses = []) => {
   const params = new URLSearchParams();

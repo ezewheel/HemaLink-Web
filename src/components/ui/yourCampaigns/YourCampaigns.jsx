@@ -197,11 +197,9 @@ const YourCampaigns = () => {
                         <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
                           Edit
                         </button>
-                        {c.requestStatus === 'Open' && (
-                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
-                            Cancel
-                          </button>
-                        )}
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
+                          Cancel
+                        </button>
                       </div>
                     )}
                   </td>
