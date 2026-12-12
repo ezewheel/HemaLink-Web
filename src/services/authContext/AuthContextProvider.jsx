@@ -56,6 +56,23 @@ const AuthContextProvider = ({ children }) => {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expireSession);
   }, [expireSession]);
 
+  // Todas las pestañas comparten la sesión: si en otra se cierra o se abre, esta la sigue.
+  // "storage" solo llega a las demás pestañas, no a la que hizo el cambio.
+  useEffect(() => {
+    const syncSession = (event) => {
+      if (event.storageArea !== window.localStorage) return;
+      if (event.key !== TOKEN_KEY && event.key !== null) return;
+      const session = readStoredSession();
+      setUser(session?.user ?? null);
+      setRole(session?.role ?? null);
+      setIsAuthenticated(session !== null);
+      setSessionExpired(false);
+      if (session) setShowAuthModal(false);
+    };
+    window.addEventListener("storage", syncSession);
+    return () => window.removeEventListener("storage", syncSession);
+  }, []);
+
   useEffect(() => {
     if (typeof user?.exp !== "number") return;
     const msLeft = user.exp * 1000 - Date.now();
