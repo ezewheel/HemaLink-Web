@@ -4,6 +4,8 @@ import CampaignForm from '../campaignsList/CampaignForm';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import AddButton from '../shared/addButton/AddButton';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import '../donors/donors.css';
 
 const filterClass = (active) => `btn btn-sm ms-0 ${active ? 'btn-primary' : 'btn-outline-secondary'}`;
@@ -19,6 +21,8 @@ const YourCampaigns = () => {
   const [editing, setEditing] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [showCancel, setShowCancel] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [actionError, setActionError] = useState(null);
 
   const fetchCampaigns = (statuses) => {
     setLoading(true);
@@ -36,7 +40,7 @@ const YourCampaigns = () => {
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [statusFilter]);
+  }, [statusFilter, reloadKey]);
 
   const toggleStatus = (s) => {
     setStatusFilter((prev) =>
@@ -93,27 +97,26 @@ const YourCampaigns = () => {
     if (!cancelTarget) return;
     try {
       await cancelRequesterBloodRequest(cancelTarget.requestId);
+      setActionError(null);
       fetchCampaigns(statusFilter);
     } catch (err) {
-      alert(err.message);
+      setActionError(err.message);
+      fetchCampaigns(statusFilter);
     }
     setShowCancel(false);
     setCancelTarget(null);
   };
 
+  // Un error lo muestra CampaignForm, sin cerrarse.
   const handleSave = async (payload) => {
-    try {
-      if (editing) {
-        await updateRequesterBloodRequest(editing.requestId, payload);
-      } else {
-        await createRequesterBloodRequest(payload);
-      }
-      setShowForm(false);
-      setEditing(null);
-      fetchCampaigns(statusFilter);
-    } catch (err) {
-      alert(err.message);
+    if (editing) {
+      await updateRequesterBloodRequest(editing.requestId, payload);
+    } else {
+      await createRequesterBloodRequest(payload);
     }
+    setShowForm(false);
+    setEditing(null);
+    fetchCampaigns(statusFilter);
   };
 
   return (
@@ -122,13 +125,16 @@ const YourCampaigns = () => {
         <h1>Your Campaigns</h1>
         <AddButton label="New campaign" onClick={handleAdd} />
       </div>
-      <CampaignForm
-        visible={showForm}
-        initial={editing}
-        onClose={() => { setShowForm(false); setEditing(null); }}
-        onSave={handleSave}
-        hideRequester
-      />
+      {/* Se monta en cada apertura: así "New campaign" arranca vacío. */}
+      {showForm && (
+        <CampaignForm
+          visible={showForm}
+          initial={editing}
+          onClose={() => { setShowForm(false); setEditing(null); }}
+          onSave={handleSave}
+          hideRequester
+        />
+      )}
       <DeleteConfirm
         visible={showCancel}
         onClose={() => setShowCancel(false)}
@@ -137,6 +143,7 @@ const YourCampaigns = () => {
         title="Confirm Cancel"
         actionLabel="Cancel Campaign"
         actionVerb="cancel"
+        details="Registered donors will be notified by email."
       />
       <div className="d-flex flex-wrap gap-2 mt-3 mb-3">
         <button
@@ -160,10 +167,11 @@ const YourCampaigns = () => {
         ))}
       </div>
       <hr />
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       {loading ? (
-        <p>Loading your campaigns...</p>
+        <LoadingMessage>Loading your campaigns...</LoadingMessage>
       ) : error ? (
-        <p className="text-danger">Error: {error}</p>
+        <LoadError title="Couldn't load your campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />
       ) : !sorted.length ? (
         <p>{statusFilter.length ? 'No campaigns match this filter.' : 'You have no campaigns yet.'}</p>
       ) : (
@@ -197,11 +205,9 @@ const YourCampaigns = () => {
                         <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
                           Edit
                         </button>
-                        {c.requestStatus === 'Open' && (
-                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
-                            Cancel
-                          </button>
-                        )}
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
+                          Cancel
+                        </button>
                       </div>
                     )}
                   </td>

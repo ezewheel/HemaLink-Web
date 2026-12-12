@@ -3,6 +3,8 @@ import '../donors/donors.css';
 import ModeratorForm from './ModeratorForm';
 import PromoteConfirm from './PromoteConfirm';
 import DeleteConfirm from '../donors/DeleteConfirm';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
 import {
@@ -50,7 +52,7 @@ const ModeratorsTable = forwardRef((props, ref) => {
   }, [moderators, sortKey, sortDir]);
 
   const [showForm, setShowForm] = useState(false);
-  const [emailError, setEmailError] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -81,25 +83,16 @@ const ModeratorsTable = forwardRef((props, ref) => {
   }, [fetchModerators]);
 
   const handleAdd = () => {
-    setEmailError(null);
     setShowForm(true);
   };
 
   useImperativeHandle(ref, () => ({ handleAdd }));
 
+  // Un error lo muestra ModeratorForm, sin cerrarse.
   const handleSave = async (form) => {
-    try {
-      setEmailError(null);
-      await createModerator(form);
-      setShowForm(false);
-      fetchModerators();
-    } catch (err) {
-      if (Array.isArray(err.errors) && err.errors.includes('This email is already used.')) {
-        setEmailError('This email is already in use.');
-      } else {
-        alert(err.message);
-      }
-    }
+    await createModerator(form);
+    setShowForm(false);
+    fetchModerators();
   };
 
   const handleDelete = (mod) => {
@@ -111,12 +104,13 @@ const ModeratorsTable = forwardRef((props, ref) => {
     if (!deleteTarget) return;
     try {
       await deleteModerator(deleteTarget.id);
-      setShowDelete(false);
-      setDeleteTarget(null);
+      setActionError(null);
       fetchModerators();
     } catch (err) {
-      alert(err.message);
+      setActionError(err.message);
     }
+    setShowDelete(false);
+    setDeleteTarget(null);
   };
 
   const handlePromote = (mod) => {
@@ -128,19 +122,21 @@ const ModeratorsTable = forwardRef((props, ref) => {
     if (!promoteTarget) return;
     try {
       await promoteModerator(promoteTarget.email);
-      setShowPromote(false);
-      setPromoteTarget(null);
+      setActionError(null);
       fetchModerators();
     } catch (err) {
-      alert(err.message);
+      setActionError(err.message);
     }
+    setShowPromote(false);
+    setPromoteTarget(null);
   };
 
-  if (loading) return <p>Loading moderators and admins…</p>;
-  if (error) return <p className="text-danger">Error: {error}</p>;
+  if (loading) return <LoadingMessage>Loading moderators and admins...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the moderators." message={error} onRetry={fetchModerators} />;
 
   return (
     <div className="donors-container">
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       <table className="donors-table">
         <thead>
           <tr>
@@ -189,10 +185,8 @@ const ModeratorsTable = forwardRef((props, ref) => {
       {showForm && (
         <ModeratorForm
           visible={showForm}
-          onClose={() => { setEmailError(null); setShowForm(false); }}
+          onClose={() => setShowForm(false)}
           onSave={handleSave}
-          emailError={emailError}
-          onEmailErrorClear={() => setEmailError(null)}
         />
       )}
 

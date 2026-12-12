@@ -9,16 +9,9 @@ import {
   CSpinner,
 } from '@coreui/react';
 import { Form } from 'react-bootstrap';
-import { ALL_BLOOD_TYPES, formatBloodType } from './campaigns.services';
+import { ALL_BLOOD_TYPES, formatBloodType, toCampaignInputValue, fromCampaignInputValue } from './campaigns.services';
 import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services';
 import useAsyncAction from '../../../hooks/useAsyncAction';
-
-const toDatetimeLocal = (iso) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
 const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideRequester = false }) => {
   const isEditing = !!initial;
@@ -32,6 +25,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   });
   const [errors, setErrors] = useState({});
   const [requesters, setRequesters] = useState([]);
+  const [requestersError, setRequestersError] = useState(null);
   const [pending, run] = useAsyncAction();
 
   useEffect(() => {
@@ -39,7 +33,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
       getRequesters()
         // Solo las entidades aceptadas pueden tener campañas (la API rechaza las demás).
         .then((data) => setRequesters(data.filter((r) => r.admissionStatus === ADMISSION_ACCEPTED)))
-        .catch(() => setRequesters([]));
+        .catch((err) => { setRequesters([]); setRequestersError(err.message); });
     }
   }, [showRequester]);
 
@@ -47,7 +41,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
     if (initial) {
       setForm({
         requesterId: '',
-        requestDate: toDatetimeLocal(initial.requestDate),
+        requestDate: toCampaignInputValue(initial.requestDate),
         address: initial.address || '',
         bloodTypesNeeded: initial.bloodTypesNeeded || [],
         targetUnits: initial.targetUnits ?? 1,
@@ -78,8 +72,10 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   const validate = () => {
     const e = {};
     if (showRequester && !form.requesterId) e.requesterId = 'Select a requester';
+    const requestDate = fromCampaignInputValue(form.requestDate);
     if (!form.requestDate) e.requestDate = 'Date is required';
-    else if (!isEditing && new Date(form.requestDate) < new Date()) e.requestDate = 'Date cannot be in the past';
+    else if (!requestDate) e.requestDate = 'Enter a valid date and time';
+    else if (requestDate < new Date()) e.requestDate = 'Date cannot be in the past';
     if (!form.address.trim()) e.address = 'Address is required';
     if (!form.bloodTypesNeeded.length) e.bloodTypesNeeded = 'Select at least one blood type';
     if (!form.targetUnits || form.targetUnits < 1) e.targetUnits = 'Must be at least 1';
@@ -91,13 +87,20 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
     e.preventDefault();
     if (!validate()) return;
     const payload = {
-      requestDate: new Date(form.requestDate).toISOString(),
+      requestDate: fromCampaignInputValue(form.requestDate).toISOString(),
       address: form.address.trim(),
       bloodTypesNeeded: form.bloodTypesNeeded,
       targetUnits: form.targetUnits,
     };
     if (showRequester) payload.requesterId = Number(form.requesterId);
-    run(() => onSave(payload));
+    // Si la API rechaza el cambio, el formulario queda abierto con lo cargado y el motivo.
+    run(async () => {
+      try {
+        await onSave(payload);
+      } catch (err) {
+        setErrors((prev) => ({ ...prev, api: err.message }));
+      }
+    });
   };
 
   return (
@@ -106,7 +109,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
         <CModalTitle>{initial ? 'Edit Campaign' : 'New Campaign'}</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <form onSubmit={submit} className="donor-form">
+        <form id="campaign-form" onSubmit={submit} className="donor-form" noValidate>
           {showRequester && (
             <label>
               Requester
@@ -120,6 +123,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
               </Form.Select>
+              {requestersError && <span className="text-danger small">Couldn't load the entities. {requestersError}</span>}
               {errors.requesterId && <span className="text-danger small">{errors.requesterId}</span>}
             </label>
           )}
@@ -130,8 +134,10 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
               name="requestDate"
               value={form.requestDate}
               onChange={handleChange}
-              {...(!isEditing ? { min: toDatetimeLocal(new Date().toISOString()) } : {})}
+              min={toCampaignInputValue(new Date().toISOString())}
+              aria-describedby="campaign-date-help"
             />
+            <span id="campaign-date-help" className="text-muted small">Argentina time (UTC−3), as donors see it.</span>
             {errors.requestDate && <span className="text-danger small">{errors.requestDate}</span>}
           </label>
           <label>
@@ -169,13 +175,15 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
             ))}
           </div>
           {errors.bloodTypesNeeded && <span className="text-danger small">{errors.bloodTypesNeeded}</span>}
+          {errors.api && <div className="text-danger small mt-2" role="alert">{errors.api}</div>}
         </form>
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" onClick={onClose}>
           Cancel
         </CButton>
-        <CButton color="primary" onClick={submit} disabled={pending}>
+        {/* Fuera del <form>, pero asociado a él: Enter en cualquier campo también guarda. */}
+        <CButton color="primary" type="submit" form="campaign-form" disabled={pending}>
           {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Save
         </CButton>

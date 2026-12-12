@@ -9,6 +9,10 @@ import Moderators from "./components/ui/moderators/Moderators";
 import NotFound from "./routes/notFound/NotFound";
 import Protected from "./routes/protected/Protected";
 import CancelAppointment from "./components/ui/cancelAppointment/CancelAppointment";
+import { ROLES } from "./services/authContext/auth.utils";
+
+// Los mismos permisos que la API, para no mostrar pantallas que van a fallar.
+const STAFF = [ROLES.MODERATOR, ROLES.ADMIN];
 
 function App() {
   return (
@@ -17,10 +21,14 @@ function App() {
         <Routes>
           <Route path="/" element={<Dashboard />}>
             <Route index element={<CampaignsList />} />
-            <Route element={<Protected />}>
+            <Route element={<Protected roles={[ROLES.REQUESTER]} />}>
               <Route path="/your-campaigns" element={<YourCampaigns />} />
+            </Route>
+            <Route element={<Protected roles={STAFF} />}>
               <Route path="/donors" element={<Donors />} />
               <Route path="/entities" element={<Entities />} />
+            </Route>
+            <Route element={<Protected roles={[ROLES.ADMIN]} />}>
               <Route path="/moderators" element={<Moderators />} />
             </Route>
           </Route>

@@ -3,6 +3,8 @@ import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
@@ -13,12 +15,14 @@ const CampaignsTable = forwardRef((props, ref) => {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showDelete, setShowDelete] = useState(false);
   const [sortKey, setSortKey] = useState('requestDate');
   const [sortDir, setSortDir] = useState('desc');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +32,7 @@ const CampaignsTable = forwardRef((props, ref) => {
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -67,30 +71,30 @@ const CampaignsTable = forwardRef((props, ref) => {
     try {
       await deleteBloodRequest(deleteTarget.requestId);
       setCampaigns((c) => c.filter((x) => x.requestId !== deleteTarget.requestId));
+      setActionError(null);
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+      // Puede que otro la haya cambiado: se vuelve a pedir la lista.
+      setReloadKey((k) => k + 1);
     }
     setShowDelete(false);
     setDeleteTarget(null);
   };
 
+  // Un error lo muestra CampaignForm, sin cerrarse.
   const handleSave = async (formData) => {
-    try {
-      if (editing) {
-        const res = await updateBloodRequest(editing.requestId, formData);
-        const updated = res.data ?? res;
-        setCampaigns((c) =>
-          c.map((x) => (x.requestId === editing.requestId ? updated : x))
-        );
-      } else {
-        const res = await createBloodRequest(formData);
-        const created = res.data ?? res;
-        setCampaigns((c) => [...c, created]);
-      }
-      setShowForm(false);
-    } catch (err) {
-      setError(err.message);
+    if (editing) {
+      const res = await updateBloodRequest(editing.requestId, formData);
+      const updated = res.data ?? res;
+      setCampaigns((c) =>
+        c.map((x) => (x.requestId === editing.requestId ? updated : x))
+      );
+    } else {
+      const res = await createBloodRequest(formData);
+      const created = res.data ?? res;
+      setCampaigns((c) => [...c, created]);
     }
+    setShowForm(false);
   };
 
   const sorted = useMemo(() => {
@@ -109,11 +113,12 @@ const CampaignsTable = forwardRef((props, ref) => {
     return copy;
   }, [campaigns, sortKey, sortDir]);
 
-  if (loading) return <p>Loading campaigns...</p>;
-  if (error) return <p className="text-danger">Error: {error}</p>;
+  if (loading) return <LoadingMessage>Loading campaigns...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />;
 
   return (
     <div className="donors-container">
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       <table className="donors-table">
         <thead>
           <tr>
@@ -140,16 +145,15 @@ const CampaignsTable = forwardRef((props, ref) => {
               <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
               <td data-label="Status"><StatusBadge status={c.requestStatus} /></td>
               <td data-label="Actions">
-                {(canEditCampaign(c) || isAdmin) && (
+                {/* Una campaña vencida, cancelada o que ya pasó no se puede editar ni cancelar. */}
+                {canEditCampaign(c) && (
                   <div className="row-actions">
-                    {canEditCampaign(c) && (
-                      <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
-                        Edit
-                      </button>
-                    )}
+                    <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                      Edit
+                    </button>
                     {isAdmin && (
                       <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(c.requestId)}>
-                        Delete
+                        Cancel
                       </button>
                     )}
                   </div>
@@ -164,7 +168,11 @@ const CampaignsTable = forwardRef((props, ref) => {
         visible={showDelete}
         onClose={() => setShowDelete(false)}
         onConfirm={confirmDelete}
-        itemName={deleteTarget ? deleteTarget.requesterName : 'this campaign'}
+        itemName={deleteTarget ? `the campaign of ${deleteTarget.requesterName} on ${formatCampaignDate(deleteTarget.requestDate)}` : 'this campaign'}
+        title="Confirm Cancel"
+        actionLabel="Cancel Campaign"
+        actionVerb="cancel"
+        details="Registered donors will be notified by email."
       />
 
       {showForm && (

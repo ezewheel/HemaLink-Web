@@ -68,7 +68,30 @@ export function getAccountName(payload) {
   return payload?.name || payload?.[EMAIL_CLAIM] || payload?.email || "";
 }
 
+// Diferencia entre el reloj de esta PC y el del servidor, medida al iniciar sesión con la hora
+// de emisión del token. Así un reloj adelantado o atrasado no adelanta ni atrasa el vencimiento.
+const CLOCK_OFFSET_KEY = "hemalink-clock-offset";
+
+export function saveClockOffset(payload) {
+  const issuedAt = payload?.iat ?? payload?.nbf;
+  if (typeof issuedAt !== "number") return;
+  window.localStorage.setItem(CLOCK_OFFSET_KEY, String(Date.now() - issuedAt * 1000));
+}
+
+export function clearClockOffset() {
+  window.localStorage.removeItem(CLOCK_OFFSET_KEY);
+}
+
+const getClockOffset = () => Number(window.localStorage.getItem(CLOCK_OFFSET_KEY)) || 0;
+
+// Milisegundos que le quedan al token según el reloj de esta PC. null si no trae exp.
+export function msUntilExpiry(payload) {
+  if (typeof payload?.exp !== "number") return null;
+  return payload.exp * 1000 + getClockOffset() - Date.now();
+}
+
 // exp viene en segundos. Sin exp no se puede decidir acá: decide el backend (401).
 export function isTokenExpired(payload) {
-  return typeof payload?.exp === "number" && payload.exp * 1000 <= Date.now();
+  const msLeft = msUntilExpiry(payload);
+  return msLeft !== null && msLeft <= 0;
 }

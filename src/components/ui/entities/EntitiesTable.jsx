@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useContext } from 'react';
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
+import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
@@ -15,6 +17,7 @@ const EntitiesTable = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const [filter, setFilter] = useState('all');
@@ -42,9 +45,11 @@ const EntitiesTable = () => {
     setBusy({ id, action });
     try {
       await request(id);
+      setActionError(null);
       fetchData(filter);
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+      fetchData(filter);
     } finally {
       setBusy(null);
     }
@@ -83,9 +88,11 @@ const EntitiesTable = () => {
     if (!deleteTarget) return;
     try {
       await deleteRequester(deleteTarget.id);
+      setActionError(null);
       fetchData(filter);
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+      fetchData(filter);
     }
     setShowDelete(false);
     setDeleteTarget(null);
@@ -102,11 +109,12 @@ const EntitiesTable = () => {
     return copy;
   }, [items, sortKey, sortDir]);
 
-  if (loading) return <p>Loading entities...</p>;
-  if (error) return <p className="text-danger">Error: {error}</p>;
+  if (loading) return <LoadingMessage>Loading entities...</LoadingMessage>;
+  if (error) return <LoadError title="Couldn't load the entities." message={error} onRetry={() => fetchData(filter)} />;
 
   return (
     <div className="donors-container">
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       <div className="donors-toolbar">
         <div className="toolbar-left">
           <label className="sort-label" htmlFor="entity-filter">Filter:</label>
@@ -166,7 +174,13 @@ const EntitiesTable = () => {
         </tbody>
       </table>
 
-      <DeleteConfirm visible={showDelete} onClose={() => setShowDelete(false)} onConfirm={confirmDelete} itemName={deleteTarget ? deleteTarget.name : 'this entity'} />
+      <DeleteConfirm
+        visible={showDelete}
+        onClose={() => setShowDelete(false)}
+        onConfirm={confirmDelete}
+        itemName={deleteTarget ? deleteTarget.name : 'this entity'}
+        details="Its upcoming campaigns will be cancelled and registered donors will be notified by email."
+      />
     </div>
   );
 };

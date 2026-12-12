@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import useLowercaseEmail from '../../../hooks/useLowercaseEmail';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 import {
@@ -11,32 +11,57 @@ import {
   CSpinner,
 } from '@coreui/react';
 
-const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onEmailErrorClear }) => {
+const EMAIL_IN_USE = 'This email is already used.';
+
+const ModeratorForm = ({ onSave, onClose, visible = true }) => {
   const [form, setForm] = useState({ name: '', password: '' });
   const [email, setEmail, resetEmail] = useLowercaseEmail('');
+  const [errors, setErrors] = useState({});
   const [pending, run] = useAsyncAction();
 
   useEffect(() => {
     if (visible) {
       setForm({ name: '', password: '' });
       resetEmail();
+      setErrors({});
     }
   }, [visible, resetEmail]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'email') {
-      if (onEmailErrorClear) onEmailErrorClear();
+      setErrors((prev) => ({ ...prev, email: undefined }));
       setEmail(e);
       return;
     }
     setForm((f) => ({ ...f, [name]: value }));
   };
 
+  const validate = () => {
+    const e = {};
+    if (!form.name.trim()) e.name = 'Name is required';
+    if (!email.trim()) e.email = 'Email is required';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Please enter a valid email address';
+    if (!form.password) e.password = 'Password is required';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
   const submit = (e) => {
     e.preventDefault();
-    if (!form.name || !email || !form.password) return;
-    run(() => onSave({ ...form, email }));
+    if (!validate()) return;
+    // Si la API lo rechaza, el formulario queda abierto con el motivo.
+    run(async () => {
+      try {
+        await onSave({ ...form, name: form.name.trim(), email: email.trim() });
+      } catch (err) {
+        if (Array.isArray(err.errors) && err.errors.includes(EMAIL_IN_USE)) {
+          setErrors((prev) => ({ ...prev, email: 'This email is already in use.' }));
+        } else {
+          setErrors((prev) => ({ ...prev, api: err.message }));
+        }
+      }
+    });
   };
 
   return (
@@ -45,10 +70,11 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
         <CModalTitle>Add Moderator</CModalTitle>
       </CModalHeader>
       <CModalBody>
-        <form onSubmit={submit} className="donor-form">
+        <form id="moderator-form" onSubmit={submit} className="donor-form" noValidate>
           <label>
             Name
             <input name="name" value={form.name} onChange={handleChange} />
+            {errors.name && <span className="text-danger small">{errors.name}</span>}
           </label>
           <label>
             Email
@@ -57,25 +83,24 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
               type="email"
               value={email}
               onChange={handleChange}
-              style={emailError ? { borderColor: '#dc3545' } : {}}
+              style={errors.email ? { borderColor: '#dc3545' } : {}}
             />
-            {emailError && (
-              <span style={{ color: '#dc3545', fontSize: '0.85rem', marginTop: 2, display: 'block' }}>
-                {emailError}
-              </span>
-            )}
+            {errors.email && <span className="text-danger small">{errors.email}</span>}
           </label>
           <label>
             Password
             <input name="password" type="password" value={form.password} onChange={handleChange} />
+            {errors.password && <span className="text-danger small">{errors.password}</span>}
           </label>
+          {errors.api && <div className="text-danger small" role="alert">{errors.api}</div>}
         </form>
       </CModalBody>
       <CModalFooter>
         <CButton color="secondary" onClick={onClose}>
           Cancel
         </CButton>
-        <CButton color="primary" onClick={submit} disabled={pending}>
+        {/* Fuera del <form>, pero asociado a él: Enter en cualquier campo también guarda. */}
+        <CButton color="primary" type="submit" form="moderator-form" disabled={pending}>
           {pending && <CSpinner size="sm" className="me-2" aria-hidden="true" />}
           Save
         </CButton>

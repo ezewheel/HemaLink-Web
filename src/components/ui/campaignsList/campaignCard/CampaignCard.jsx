@@ -7,6 +7,11 @@ import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
 import useAsyncAction from "../../../../hooks/useAsyncAction";
 import "./campaignCard.css";
 
+// Teléfonos como se escriben habitualmente: "+54 9 341 555-1234", "(0341) 155-1234".
+const PHONE_ALLOWED_CHARS = /[^\d+\s()-]/g;
+const PHONE_FORMAT = /^\+?[\d\s()-]+$/;
+const countDigits = (value) => value.replace(/\D/g, "").length;
+
 const CampaignCard = ({
   id,
   requesterName,
@@ -45,7 +50,8 @@ const CampaignCard = ({
     if (!email.trim()) e.email = "Email is required";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "Please enter a valid email address";
     if (!phone.trim()) e.phone = "Phone is required";
-    else if (!/^\d+$/.test(phone.trim())) e.phone = "Phone must contain only numbers";
+    else if (!PHONE_FORMAT.test(phone.trim())) e.phone = "Enter a valid phone number, e.g. +54 9 341 555-1234";
+    else if (countDigits(phone) < 6 || countDigits(phone) > 15) e.phone = "Phone must have between 6 and 15 digits";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -60,7 +66,7 @@ const CampaignCard = ({
           bloodRequestId: id,
           donorName: fullName.trim(),
           donorEmail: email.trim(),
-          donorPhone: phone.trim(),
+          donorPhone: phone.trim().replace(/\s+/g, " "),
         });
         const newRemaining = localRemaining - 1;
         setLocalRemaining(newRemaining);
@@ -205,12 +211,9 @@ const CampaignCard = ({
               <Form.Label>Phone</Form.Label>
               <Form.Control
                 type="tel"
-                placeholder="Your phone number"
+                placeholder="e.g. +54 9 341 555-1234"
                 value={phone}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "" || /^\d+$/.test(val)) setPhone(val);
-                }}
+                onChange={(e) => setPhone(e.target.value.replace(PHONE_ALLOWED_CHARS, ""))}
                 isInvalid={submitted && !!errors.phone}
               />
               {submitted && errors.phone && (

@@ -1,13 +1,15 @@
 import { TOKEN_KEY } from "./authContext/auth.utils.js";
+import { apiFetch } from "./apiError.js";
 
 export const SESSION_EXPIRED_EVENT = "hemalink:session-expired";
 export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please sign in again.";
 
-// fetch con el token de la sesión. Un 401 con token significa que el backend ya no lo
-// acepta (vencido o inválido): se avisa a AuthContextProvider para que cierre la sesión.
+// fetch con el token de la sesión. Solo lo usan pantallas con sesión, así que un 401 significa
+// que la sesión ya no sirve: venció, la cuenta se borró o se cerró en otra pestaña.
+// Se avisa a AuthContextProvider para que la cierre.
 export async function authFetch(url, options = {}) {
   const token = window.localStorage.getItem(TOKEN_KEY);
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -15,7 +17,7 @@ export async function authFetch(url, options = {}) {
       ...options.headers,
     },
   });
-  if (res.status === 401 && token) {
+  if (res.status === 401) {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     throw new Error(SESSION_EXPIRED_MESSAGE);
   }
