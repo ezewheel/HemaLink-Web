@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useContext } from 'react';
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
@@ -16,6 +17,7 @@ const EntitiesTable = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
   const [filter, setFilter] = useState('all');
@@ -43,9 +45,11 @@ const EntitiesTable = () => {
     setBusy({ id, action });
     try {
       await request(id);
+      setActionError(null);
       fetchData(filter);
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+      fetchData(filter);
     } finally {
       setBusy(null);
     }
@@ -84,9 +88,11 @@ const EntitiesTable = () => {
     if (!deleteTarget) return;
     try {
       await deleteRequester(deleteTarget.id);
+      setActionError(null);
       fetchData(filter);
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+      fetchData(filter);
     }
     setShowDelete(false);
     setDeleteTarget(null);
@@ -108,6 +114,7 @@ const EntitiesTable = () => {
 
   return (
     <div className="donors-container">
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       <div className="donors-toolbar">
         <div className="toolbar-left">
           <label className="sort-label" htmlFor="entity-filter">Filter:</label>

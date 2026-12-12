@@ -3,6 +3,7 @@ import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
@@ -14,6 +15,7 @@ const CampaignsTable = forwardRef((props, ref) => {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -69,30 +71,30 @@ const CampaignsTable = forwardRef((props, ref) => {
     try {
       await deleteBloodRequest(deleteTarget.requestId);
       setCampaigns((c) => c.filter((x) => x.requestId !== deleteTarget.requestId));
+      setActionError(null);
     } catch (err) {
-      setError(err.message);
+      setActionError(err.message);
+      // Puede que otro la haya cambiado: se vuelve a pedir la lista.
+      setReloadKey((k) => k + 1);
     }
     setShowDelete(false);
     setDeleteTarget(null);
   };
 
+  // Un error lo muestra CampaignForm, sin cerrarse.
   const handleSave = async (formData) => {
-    try {
-      if (editing) {
-        const res = await updateBloodRequest(editing.requestId, formData);
-        const updated = res.data ?? res;
-        setCampaigns((c) =>
-          c.map((x) => (x.requestId === editing.requestId ? updated : x))
-        );
-      } else {
-        const res = await createBloodRequest(formData);
-        const created = res.data ?? res;
-        setCampaigns((c) => [...c, created]);
-      }
-      setShowForm(false);
-    } catch (err) {
-      setError(err.message);
+    if (editing) {
+      const res = await updateBloodRequest(editing.requestId, formData);
+      const updated = res.data ?? res;
+      setCampaigns((c) =>
+        c.map((x) => (x.requestId === editing.requestId ? updated : x))
+      );
+    } else {
+      const res = await createBloodRequest(formData);
+      const created = res.data ?? res;
+      setCampaigns((c) => [...c, created]);
     }
+    setShowForm(false);
   };
 
   const sorted = useMemo(() => {
@@ -116,6 +118,7 @@ const CampaignsTable = forwardRef((props, ref) => {
 
   return (
     <div className="donors-container">
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       <table className="donors-table">
         <thead>
           <tr>

@@ -103,19 +103,16 @@ const YourCampaigns = () => {
     setCancelTarget(null);
   };
 
+  // Un error lo muestra CampaignForm, sin cerrarse.
   const handleSave = async (payload) => {
-    try {
-      if (editing) {
-        await updateRequesterBloodRequest(editing.requestId, payload);
-      } else {
-        await createRequesterBloodRequest(payload);
-      }
-      setShowForm(false);
-      setEditing(null);
-      fetchCampaigns(statusFilter);
-    } catch (err) {
-      alert(err.message);
+    if (editing) {
+      await updateRequesterBloodRequest(editing.requestId, payload);
+    } else {
+      await createRequesterBloodRequest(payload);
     }
+    setShowForm(false);
+    setEditing(null);
+    fetchCampaigns(statusFilter);
   };
 
   return (

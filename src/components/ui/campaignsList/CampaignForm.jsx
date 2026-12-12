@@ -92,7 +92,14 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
       targetUnits: form.targetUnits,
     };
     if (showRequester) payload.requesterId = Number(form.requesterId);
-    run(() => onSave(payload));
+    // Si la API rechaza el cambio, el formulario queda abierto con lo cargado y el motivo.
+    run(async () => {
+      try {
+        await onSave(payload);
+      } catch (err) {
+        setErrors((prev) => ({ ...prev, api: err.message }));
+      }
+    });
   };
 
   return (
@@ -166,6 +173,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
             ))}
           </div>
           {errors.bloodTypesNeeded && <span className="text-danger small">{errors.bloodTypesNeeded}</span>}
+          {errors.api && <div className="text-danger small mt-2" role="alert">{errors.api}</div>}
         </form>
       </CModalBody>
       <CModalFooter>
