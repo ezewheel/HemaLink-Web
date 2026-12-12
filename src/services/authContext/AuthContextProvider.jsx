@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import AuthContext from "./AuthContext.js";
 import { login as loginService, register as registerService } from "../../components/auth/auth.services.js";
-import { getRoleFromToken, decodeToken, isTokenExpired, TOKEN_KEY } from "./auth.utils.js";
+import { getRoleFromToken, decodeToken, isTokenExpired, msUntilExpiry, saveClockOffset, clearClockOffset, TOKEN_KEY } from "./auth.utils.js";
 import { SESSION_EXPIRED_EVENT } from "../authFetch.js";
 
 // setTimeout no admite demoras mayores (unos 24 días).
@@ -25,6 +25,7 @@ function readStoredSession() {
   const payload = decodeToken(token);
   if (!payload || isTokenExpired(payload)) {
     window.localStorage.removeItem(TOKEN_KEY);
+    clearClockOffset();
     return null;
   }
   return { user: payload, role: getRoleFromToken(token) };
@@ -43,6 +44,7 @@ const AuthContextProvider = ({ children }) => {
   // y se abre el login con el aviso de sesión vencida.
   const expireSession = useCallback(() => {
     window.localStorage.removeItem(TOKEN_KEY);
+    clearClockOffset();
     setUser(null);
     setRole(null);
     setIsAuthenticated(false);
@@ -74,8 +76,8 @@ const AuthContextProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (typeof user?.exp !== "number") return;
-    const msLeft = user.exp * 1000 - Date.now();
+    const msLeft = msUntilExpiry(user);
+    if (msLeft === null) return;
     const timer = setTimeout(expireSession, Math.min(Math.max(msLeft, 0), MAX_TIMEOUT_MS));
     return () => clearTimeout(timer);
   }, [user, expireSession]);
@@ -89,8 +91,10 @@ const AuthContextProvider = ({ children }) => {
             const token = res.token ?? res.Token ?? res.accessToken ?? res.access_token
               ?? findJwt(res);
             if (token) {
-              window.localStorage.setItem(TOKEN_KEY, token);
               const payload = decodeToken(token);
+              // Antes que el token: las otras pestañas lo leen apenas cambia el token.
+              saveClockOffset(payload);
+              window.localStorage.setItem(TOKEN_KEY, token);
               const userRole = getRoleFromToken(token);
               setUser(payload);
               setRole(userRole);
@@ -129,6 +133,7 @@ const AuthContextProvider = ({ children }) => {
     setRole(null);
     setIsAuthenticated(false);
     window.localStorage.removeItem(TOKEN_KEY);
+    clearClockOffset();
     window.location.href = "/";
   };
 
