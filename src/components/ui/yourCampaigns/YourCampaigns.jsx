@@ -4,6 +4,7 @@ import CampaignForm from '../campaignsList/CampaignForm';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import AddButton from '../shared/addButton/AddButton';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
+import ActionAlert from '../shared/actionAlert/ActionAlert';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import '../donors/donors.css';
 
@@ -21,6 +22,7 @@ const YourCampaigns = () => {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [showCancel, setShowCancel] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [actionError, setActionError] = useState(null);
 
   const fetchCampaigns = (statuses) => {
     setLoading(true);
@@ -95,9 +97,11 @@ const YourCampaigns = () => {
     if (!cancelTarget) return;
     try {
       await cancelRequesterBloodRequest(cancelTarget.requestId);
+      setActionError(null);
       fetchCampaigns(statusFilter);
     } catch (err) {
-      alert(err.message);
+      setActionError(err.message);
+      fetchCampaigns(statusFilter);
     }
     setShowCancel(false);
     setCancelTarget(null);
@@ -163,6 +167,7 @@ const YourCampaigns = () => {
         ))}
       </div>
       <hr />
+      <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       {loading ? (
         <LoadingMessage>Loading your campaigns...</LoadingMessage>
       ) : error ? (

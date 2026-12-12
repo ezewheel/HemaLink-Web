@@ -11,7 +11,9 @@ import {
   CSpinner,
 } from '@coreui/react';
 
-const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onEmailErrorClear }) => {
+const EMAIL_IN_USE = 'This email is already used.';
+
+const ModeratorForm = ({ onSave, onClose, visible = true }) => {
   const [form, setForm] = useState({ name: '', password: '' });
   const [email, setEmail, resetEmail] = useLowercaseEmail('');
   const [errors, setErrors] = useState({});
@@ -28,7 +30,7 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'email') {
-      if (onEmailErrorClear) onEmailErrorClear();
+      setErrors((prev) => ({ ...prev, email: undefined }));
       setEmail(e);
       return;
     }
@@ -48,7 +50,18 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
   const submit = (e) => {
     e.preventDefault();
     if (!validate()) return;
-    run(() => onSave({ ...form, name: form.name.trim(), email: email.trim() }));
+    // Si la API lo rechaza, el formulario queda abierto con el motivo.
+    run(async () => {
+      try {
+        await onSave({ ...form, name: form.name.trim(), email: email.trim() });
+      } catch (err) {
+        if (Array.isArray(err.errors) && err.errors.includes(EMAIL_IN_USE)) {
+          setErrors((prev) => ({ ...prev, email: 'This email is already in use.' }));
+        } else {
+          setErrors((prev) => ({ ...prev, api: err.message }));
+        }
+      }
+    });
   };
 
   return (
@@ -70,20 +83,16 @@ const ModeratorForm = ({ onSave, onClose, visible = true, emailError = null, onE
               type="email"
               value={email}
               onChange={handleChange}
-              style={emailError ? { borderColor: '#dc3545' } : {}}
+              style={errors.email ? { borderColor: '#dc3545' } : {}}
             />
             {errors.email && <span className="text-danger small">{errors.email}</span>}
-            {emailError && (
-              <span style={{ color: '#dc3545', fontSize: '0.85rem', marginTop: 2, display: 'block' }}>
-                {emailError}
-              </span>
-            )}
           </label>
           <label>
             Password
             <input name="password" type="password" value={form.password} onChange={handleChange} />
             {errors.password && <span className="text-danger small">{errors.password}</span>}
           </label>
+          {errors.api && <div className="text-danger small" role="alert">{errors.api}</div>}
         </form>
       </CModalBody>
       <CModalFooter>

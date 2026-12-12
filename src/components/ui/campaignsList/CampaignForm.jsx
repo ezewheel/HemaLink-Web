@@ -25,6 +25,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   });
   const [errors, setErrors] = useState({});
   const [requesters, setRequesters] = useState([]);
+  const [requestersError, setRequestersError] = useState(null);
   const [pending, run] = useAsyncAction();
 
   useEffect(() => {
@@ -32,7 +33,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
       getRequesters()
         // Solo las entidades aceptadas pueden tener campañas (la API rechaza las demás).
         .then((data) => setRequesters(data.filter((r) => r.admissionStatus === ADMISSION_ACCEPTED)))
-        .catch(() => setRequesters([]));
+        .catch((err) => { setRequesters([]); setRequestersError(err.message); });
     }
   }, [showRequester]);
 
@@ -122,6 +123,7 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
               </Form.Select>
+              {requestersError && <span className="text-danger small">Couldn't load the entities. {requestersError}</span>}
               {errors.requesterId && <span className="text-danger small">{errors.requesterId}</span>}
             </label>
           )}

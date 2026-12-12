@@ -1,5 +1,5 @@
 import { authFetch } from "../../../services/authFetch.js";
-import { throwIfNotOk } from "../../../services/apiError.js";
+import { apiFetch, throwIfNotOk } from "../../../services/apiError.js";
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -83,7 +83,7 @@ export const toApiBloodType = (label) => BLOOD_TYPE_API_KEYS[label] || label;
 const toIntBloodTypes = (types) => types.map((t) => BLOOD_TYPE_INT[t] ?? t);
 
 export const getBloodRequests = async () => {
-  const res = await fetch(`${API}/api/Donor/blood-requests`);
+  const res = await apiFetch(`${API}/api/Donor/blood-requests`);
   await throwIfNotOk(res, "Request failed");
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Failed to fetch campaigns");
@@ -92,7 +92,7 @@ export const getBloodRequests = async () => {
 
 export const signUpToDonate = async ({ bloodRequestId, donorName, donorEmail, donorPhone }) => {
   const normalizedEmail = donorEmail.toLowerCase();
-  const res = await fetch(`${API}/api/Donor/blood-requests`, {
+  const res = await apiFetch(`${API}/api/Donor/blood-requests`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ bloodRequestId, donorName, donorEmail: normalizedEmail, donorPhone }),

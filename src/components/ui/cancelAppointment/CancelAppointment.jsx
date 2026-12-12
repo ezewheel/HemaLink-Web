@@ -20,6 +20,7 @@ const toResult = (err) => {
   if (known) return { ...known, final: true };
   // Otro 400 es un link mal armado (por ejemplo, un id que no es un número).
   if (err.status === 400) return { variant: 'danger', message: INVALID_LINK_MESSAGE, final: true };
+  if (err.network) return { variant: 'danger', message: err.message, final: false };
   return { variant: 'danger', message: "We couldn't cancel your appointment. Please try again in a few minutes.", final: false };
 };
 

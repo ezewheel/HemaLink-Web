@@ -1,11 +1,11 @@
-import { throwIfNotOk } from "../../../services/apiError.js";
+import { apiFetch, throwIfNotOk } from "../../../services/apiError.js";
 
 const API = import.meta.env.VITE_API_URL;
 
 export const cancelAppointment = async (requestId, token) => {
   const url = `${API}/api/Donor/appointment/cancel/${requestId}?cancellationToken=${encodeURIComponent(token)}`;
   
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",

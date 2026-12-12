@@ -1,4 +1,5 @@
 import { TOKEN_KEY } from "./authContext/auth.utils.js";
+import { apiFetch } from "./apiError.js";
 
 export const SESSION_EXPIRED_EVENT = "hemalink:session-expired";
 export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please sign in again.";
@@ -8,7 +9,7 @@ export const SESSION_EXPIRED_MESSAGE = "Your session has expired. Please sign in
 // Se avisa a AuthContextProvider para que la cierre.
 export async function authFetch(url, options = {}) {
   const token = window.localStorage.getItem(TOKEN_KEY);
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     ...options,
     headers: {
       "Content-Type": "application/json",
