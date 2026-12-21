@@ -155,16 +155,28 @@ export const cancelRequesterBloodRequest = async (requestId) => {
 
 export const REQUEST_STATUSES = ["Open", "Completed", "Expired", "Cancelled"];
 
+const statusQuery = (statuses) => {
+  const params = new URLSearchParams();
+  statuses.forEach((s) => params.append("statuses", s));
+  return params.toString() ? `?${params.toString()}` : '';
+};
+
+// Las campañas de todas las entidades, en cualquier estado (moderador y admin).
+export const getAllBloodRequests = async (statuses = []) => {
+  const res = await authFetch(`${API}/api/Moderator/blood-requests${statusQuery(statuses)}`);
+  await throwIfNotOk(res, "Request failed");
+  const json = await res.json();
+  if (!json.success) throw new Error(json.message || "Failed to fetch campaigns");
+  return json.data;
+};
+
 // La API rechaza editar o cancelar campañas vencidas, canceladas o que ya pasaron
 // (una completa que pasó sigue figurando como "Completed").
 export const canEditCampaign = (campaign) =>
   !["Expired", "Cancelled"].includes(campaign.requestStatus) && new Date(campaign.requestDate) > new Date();
 
 export const getOwnBloodRequests = async (statuses = []) => {
-  const params = new URLSearchParams();
-  statuses.forEach((s) => params.append("statuses", s));
-  const query = params.toString() ? `?${params.toString()}` : '';
-  const res = await authFetch(`${API}/api/Requester/blood-requests/own${query}`);
+  const res = await authFetch(`${API}/api/Requester/blood-requests/own${statusQuery(statuses)}`);
   await throwIfNotOk(res, "Request failed");
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Failed to fetch your campaigns");
