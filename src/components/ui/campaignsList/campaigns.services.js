@@ -161,6 +161,17 @@ const statusQuery = (statuses) => {
   return params.toString() ? `?${params.toString()}` : '';
 };
 
+// Los anotados de una campaña. La entidad usa su propio endpoint, que solo responde por sus campañas.
+export const getCampaignDonors = async (requestId, asStaff) => {
+  const path = asStaff ? "Moderator" : "Requester";
+  const res = await authFetch(`${API}/api/${path}/donors?bloodRequestId=${requestId}`);
+  await throwIfNotOk(res, "Failed to fetch donors");
+  const json = await res.json();
+  return json.data ?? [];
+};
+
+export const registeredDonors = (campaign) => campaign.targetUnits - campaign.remainingUnits;
+
 // Las campañas de todas las entidades, en cualquier estado (moderador y admin).
 export const getAllBloodRequests = async (statuses = []) => {
   const res = await authFetch(`${API}/api/Moderator/blood-requests${statusQuery(statuses)}`);

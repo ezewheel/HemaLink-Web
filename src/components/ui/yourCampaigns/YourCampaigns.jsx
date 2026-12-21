@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { getOwnBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
+import { getOwnBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, registeredDonors, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
 import CampaignForm from '../campaignsList/CampaignForm';
+import CampaignDonors from '../campaignsList/CampaignDonors';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import AddButton from '../shared/addButton/AddButton';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
@@ -22,6 +23,7 @@ const YourCampaigns = () => {
   const [showCancel, setShowCancel] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState(null);
+  const [donorsOf, setDonorsOf] = useState(null);
 
   const fetchCampaigns = (statuses) => {
     setLoading(true);
@@ -128,6 +130,7 @@ const YourCampaigns = () => {
           hideRequester
         />
       )}
+      {donorsOf && <CampaignDonors campaign={donorsOf} onClose={() => setDonorsOf(null)} />}
       <DeleteConfirm
         visible={showCancel}
         onClose={() => setShowCancel(false)}
@@ -168,21 +171,28 @@ const YourCampaigns = () => {
                   <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
                   <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
                   <td data-label="Address">{c.address}</td>
-                  <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
+                  <td data-label="Registered Donors">{registeredDonors(c)} / {c.targetUnits}</td>
                   <td data-label="Status">
                     <StatusBadge status={c.requestStatus} />
                   </td>
                   <td data-label="Actions">
-                    {canEditCampaign(c) && (
-                      <div className="row-actions">
-                        <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
-                          Edit
+                    <div className="row-actions">
+                      {registeredDonors(c) > 0 && (
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => setDonorsOf(c)}>
+                          View donors
                         </button>
-                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
-                          Cancel
-                        </button>
-                      </div>
-                    )}
+                      )}
+                      {canEditCampaign(c) && (
+                        <>
+                          <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                            Edit
+                          </button>
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

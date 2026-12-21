@@ -2,11 +2,12 @@ import React, { useState, useEffect, useMemo, useContext, forwardRef, useImperat
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
+import CampaignDonors from './CampaignDonors';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
 import StatusFilter from '../shared/statusFilter/StatusFilter';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
-import { getAllBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
+import { getAllBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, registeredDonors, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
 
@@ -25,6 +26,7 @@ const CampaignsTable = forwardRef((props, ref) => {
   const [sortDir, setSortDir] = useState('desc');
   const [reloadKey, setReloadKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState([]);
+  const [donorsOf, setDonorsOf] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,22 +142,29 @@ const CampaignsTable = forwardRef((props, ref) => {
               <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
               <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
               <td data-label="Location">{c.address}</td>
-              <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
+              <td data-label="Registered Donors">{registeredDonors(c)} / {c.targetUnits}</td>
               <td data-label="Status"><StatusBadge status={c.requestStatus} /></td>
               <td data-label="Actions">
-                {/* Una campaña vencida, cancelada o que ya pasó no se puede editar ni cancelar. */}
-                {canEditCampaign(c) && (
-                  <div className="row-actions">
-                    <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
-                      Edit
+                <div className="row-actions">
+                  {registeredDonors(c) > 0 && (
+                    <button className="btn btn-sm btn-outline-secondary" onClick={() => setDonorsOf(c)}>
+                      View donors
                     </button>
-                    {isAdmin && (
-                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(c.requestId)}>
-                        Cancel
+                  )}
+                  {/* Una campaña vencida, cancelada o que ya pasó no se puede editar ni cancelar. */}
+                  {canEditCampaign(c) && (
+                    <>
+                      <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                        Edit
                       </button>
-                    )}
-                  </div>
-                )}
+                      {isAdmin && (
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(c.requestId)}>
+                          Cancel
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -180,6 +189,8 @@ const CampaignsTable = forwardRef((props, ref) => {
         actionVerb="cancel"
         details="Registered donors will be notified by email."
       />
+
+      {donorsOf && <CampaignDonors campaign={donorsOf} asStaff onClose={() => setDonorsOf(null)} />}
 
       {showForm && (
         <CampaignForm
