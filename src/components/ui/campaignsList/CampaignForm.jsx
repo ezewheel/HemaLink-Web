@@ -9,7 +9,7 @@ import {
   CSpinner,
 } from '@coreui/react';
 import { Form } from 'react-bootstrap';
-import { ALL_BLOOD_TYPES, formatBloodType, toCampaignInputValue, fromCampaignInputValue } from './campaigns.services';
+import { ALL_BLOOD_TYPES, formatBloodType, toCampaignInputValue, fromCampaignInputValue, registeredDonors } from './campaigns.services';
 import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 
@@ -68,6 +68,12 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
       };
     });
   };
+
+  // La API avisa por email a los anotados si cambia la fecha o el lugar: se lo anticipa a quien edita.
+  const donorsToNotify = isEditing ? registeredDonors(initial) : 0;
+  const changesWhenOrWhere = isEditing && (
+    form.requestDate !== toCampaignInputValue(initial.requestDate) || form.address.trim() !== (initial.address || '').trim()
+  );
 
   const validate = () => {
     const e = {};
@@ -175,6 +181,11 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
             ))}
           </div>
           {errors.bloodTypesNeeded && <span className="text-danger small">{errors.bloodTypesNeeded}</span>}
+          {donorsToNotify > 0 && changesWhenOrWhere && (
+            <div className="alert alert-warning small mt-2 mb-0" role="status">
+              {donorsToNotify === 1 ? 'The registered donor' : `The ${donorsToNotify} registered donors`} will be notified of the new date or address by email when you save.
+            </div>
+          )}
           {errors.api && <div className="text-danger small mt-2" role="alert">{errors.api}</div>}
         </form>
       </CModalBody>
