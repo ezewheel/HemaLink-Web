@@ -11,6 +11,7 @@ export const ADMISSION_STATUS = {
 
 export const ADMISSION_PENDING = 0;
 export const ADMISSION_ACCEPTED = 1;
+export const ADMISSION_REJECTED = 2;
 
 export const formatAdmissionStatus = (status) => ADMISSION_STATUS[status] ?? `Unknown (${status})`;
 

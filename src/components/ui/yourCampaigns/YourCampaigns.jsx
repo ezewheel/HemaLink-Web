@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
-import { getOwnBloodRequests, formatBloodType, formatCampaignDate, REQUEST_STATUSES, canEditCampaign, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
+import { getOwnBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, registeredDonors, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
 import CampaignForm from '../campaignsList/CampaignForm';
+import CampaignDonors from '../campaignsList/CampaignDonors';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import AddButton from '../shared/addButton/AddButton';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
+import StatusFilter from '../shared/statusFilter/StatusFilter';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import '../donors/donors.css';
-
-const filterClass = (active) => `btn btn-sm ms-0 ${active ? 'btn-primary' : 'btn-outline-secondary'}`;
 
 const YourCampaigns = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -23,6 +23,7 @@ const YourCampaigns = () => {
   const [showCancel, setShowCancel] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState(null);
+  const [donorsOf, setDonorsOf] = useState(null);
 
   const fetchCampaigns = (statuses) => {
     setLoading(true);
@@ -41,12 +42,6 @@ const YourCampaigns = () => {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [statusFilter, reloadKey]);
-
-  const toggleStatus = (s) => {
-    setStatusFilter((prev) =>
-      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
-    );
-  };
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -135,6 +130,7 @@ const YourCampaigns = () => {
           hideRequester
         />
       )}
+      {donorsOf && <CampaignDonors campaign={donorsOf} onClose={() => setDonorsOf(null)} />}
       <DeleteConfirm
         visible={showCancel}
         onClose={() => setShowCancel(false)}
@@ -145,27 +141,7 @@ const YourCampaigns = () => {
         actionVerb="cancel"
         details="Registered donors will be notified by email."
       />
-      <div className="d-flex flex-wrap gap-2 mt-3 mb-3">
-        <button
-          type="button"
-          className={filterClass(!statusFilter.length)}
-          aria-pressed={!statusFilter.length}
-          onClick={() => setStatusFilter([])}
-        >
-          All
-        </button>
-        {REQUEST_STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={filterClass(statusFilter.includes(s))}
-            aria-pressed={statusFilter.includes(s)}
-            onClick={() => toggleStatus(s)}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <StatusFilter selected={statusFilter} onChange={setStatusFilter} />
       <hr />
       <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       {loading ? (
@@ -195,21 +171,28 @@ const YourCampaigns = () => {
                   <td data-label="Blood Types">{c.bloodTypesNeeded.map(formatBloodType).join(', ')}</td>
                   <td data-label="Date">{formatCampaignDate(c.requestDate)}</td>
                   <td data-label="Address">{c.address}</td>
-                  <td data-label="Registered Donors">{c.targetUnits - c.remainingUnits} / {c.targetUnits}</td>
+                  <td data-label="Registered Donors">{registeredDonors(c)} / {c.targetUnits}</td>
                   <td data-label="Status">
                     <StatusBadge status={c.requestStatus} />
                   </td>
                   <td data-label="Actions">
-                    {canEditCampaign(c) && (
-                      <div className="row-actions">
-                        <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
-                          Edit
+                    <div className="row-actions">
+                      {registeredDonors(c) > 0 && (
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => setDonorsOf(c)}>
+                          View donors
                         </button>
-                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
-                          Cancel
-                        </button>
-                      </div>
-                    )}
+                      )}
+                      {canEditCampaign(c) && (
+                        <>
+                          <button className="btn btn-sm btn-outline-secondary" onClick={() => handleEdit(c)}>
+                            Edit
+                          </button>
+                          <button className="btn btn-sm btn-outline-danger" onClick={() => handleCancel(c)}>
+                            Cancel
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

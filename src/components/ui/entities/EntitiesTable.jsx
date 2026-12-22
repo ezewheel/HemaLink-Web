@@ -4,7 +4,7 @@ import DeleteConfirm from '../donors/DeleteConfirm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
-import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
+import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, ADMISSION_REJECTED, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
 import useAsyncAction from '../../../hooks/useAsyncAction';
@@ -147,19 +147,20 @@ const EntitiesTable = () => {
                 <StatusBadge status={formatAdmissionStatus(e.admissionStatus)} />
               </td>
               <td data-label="Actions">
-                {(e.admissionStatus === ADMISSION_PENDING || isAdmin) && (
+                {/* Un rechazo se puede corregir aprobando después; una entidad aprobada ya no se puede rechazar. */}
+                {(e.admissionStatus === ADMISSION_PENDING || e.admissionStatus === ADMISSION_REJECTED || isAdmin) && (
                   <div className="row-actions">
+                    {(e.admissionStatus === ADMISSION_PENDING || e.admissionStatus === ADMISSION_REJECTED) && (
+                      <button className="btn btn-sm btn-outline-success" onClick={() => handleAccept(e.id)} disabled={pending}>
+                        {spinnerFor(e.id, 'accept')}
+                        Approve
+                      </button>
+                    )}
                     {e.admissionStatus === ADMISSION_PENDING && (
-                      <>
-                        <button className="btn btn-sm btn-outline-success" onClick={() => handleAccept(e.id)} disabled={pending}>
-                          {spinnerFor(e.id, 'accept')}
-                          Approve
-                        </button>
-                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleReject(e.id)} disabled={pending}>
-                          {spinnerFor(e.id, 'reject')}
-                          Reject
-                        </button>
-                      </>
+                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleReject(e.id)} disabled={pending}>
+                        {spinnerFor(e.id, 'reject')}
+                        Reject
+                      </button>
                     )}
                     {isAdmin && (
                       <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(e.id)}>

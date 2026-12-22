@@ -17,8 +17,11 @@ const CampaignsList = () => {
   const { isAuthenticated, role } = useContext(AuthContext);
   const tableRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const isCrudUser = isAuthenticated && role >= ROLES.MODERATOR;
 
+  // Moderador y admin ven CampaignsTable, que pide sus propias campañas.
   useEffect(() => {
+    if (isCrudUser) return;
     let cancelled = false;
     setLoading(true);
     getBloodRequests()
@@ -26,13 +29,11 @@ const CampaignsList = () => {
       .catch((err) => { if (!cancelled) setError(err.message); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [reloadKey]);
+  }, [reloadKey, isCrudUser]);
 
   const handleSearchChange = (searchValue) => {
     setSearch(searchValue);
   };
-
-  const isCrudUser = isAuthenticated && role >= ROLES.MODERATOR;
 
   if (isCrudUser) {
     return (
