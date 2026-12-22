@@ -18,7 +18,18 @@
 
 .donors-container {
 	padding: 12px 0;
-	overflow-x: auto
+	overflow-x: auto;
+	/* La tabla pasa a tarjetas según el ancho disponible y no el de la pantalla: con la barra lateral,
+	   entre 992 y 1100 px tampoco entraba. El umbral es el de la tabla más ancha (campañas del admin). */
+	container-type: inline-size;
+}
+
+/* La tabla del modal de donantes (tres columnas) entra en cualquier modal desde 576 px: sin contenedor,
+   la consulta de abajo no se le aplica y queda como tabla. */
+@media (min-width: 576px) {
+	.modal .donors-container {
+		container-type: normal;
+	}
 }
 
 .donors-toolbar {
@@ -80,6 +91,7 @@
 
 .row-actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 6px
 }
 
@@ -182,6 +194,19 @@
 		font-size: 0.95rem;
 	}
 
+	.mt-2.mx-4 {
+		margin: 0 !important;
+		padding: 8px 12px;
+	}
+
+	.mt-2.mx-4 > h1,
+	.mt-2.mx-4 .page-title-row h1 {
+		font-size: 1.4rem;
+		margin-bottom: 4px;
+	}
+}
+
+@container (max-width: 839px) {
 	.donors-table {
 		display: block;
 		width: 100%;
@@ -247,14 +272,8 @@
 		display: none;
 	}
 
-	.mt-2.mx-4 {
-		margin: 0 !important;
-		padding: 8px 12px;
-	}
-
-	.mt-2.mx-4 > h1,
-	.mt-2.mx-4 .page-title-row h1 {
-		font-size: 1.4rem;
-		margin-bottom: 4px;
+	.donors-table td[data-label="Actions"] {
+		flex-wrap: wrap;
+		gap: 6px;
 	}
 }
