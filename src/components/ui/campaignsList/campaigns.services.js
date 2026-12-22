@@ -17,10 +17,6 @@ const BLOOD_TYPE_INT = {
   O_Pos: 6, O_Neg: 7,
 };
 
-const BLOOD_TYPE_API_KEYS = Object.fromEntries(
-  Object.entries(BLOOD_TYPE_LABELS).map(([k, v]) => [v, k])
-);
-
 export const ALL_BLOOD_TYPES = Object.keys(BLOOD_TYPE_LABELS);
 
 export const formatBloodType = (apiType) => BLOOD_TYPE_LABELS[apiType] || apiType;
@@ -77,8 +73,6 @@ export const fromCampaignInputValue = (value) => {
   const offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - asUtc;
   return new Date(asUtc - offset);
 };
-
-export const toApiBloodType = (label) => BLOOD_TYPE_API_KEYS[label] || label;
 
 const toIntBloodTypes = (types) => types.map((t) => BLOOD_TYPE_INT[t] ?? t);
 

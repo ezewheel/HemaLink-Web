@@ -19,6 +19,15 @@ jobs:
         with:
           submodules: true
           lfs: false
+      # Si lint falla, no se despliega.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Lint
+        run: |
+          npm ci
+          npm run lint
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1

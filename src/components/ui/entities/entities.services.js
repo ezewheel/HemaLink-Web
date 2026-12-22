@@ -3,7 +3,7 @@ import { throwIfNotOk } from "../../../services/apiError.js";
 
 const API = import.meta.env.VITE_API_URL;
 
-export const ADMISSION_STATUS = {
+const ADMISSION_STATUS = {
   0: "Pending",
   1: "Approved",
   2: "Rejected",

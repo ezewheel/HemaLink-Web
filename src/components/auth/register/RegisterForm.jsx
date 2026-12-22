@@ -7,7 +7,7 @@ import logo from "../../../assets/hemalink_isotype.png";
 
 const Register = () => {
   const [name, setName] = useState("");
-  const [email, setEmail, resetEmail] = useLowercaseEmail("");
+  const [email, setEmail] = useLowercaseEmail("");
   const [password, setPassword] = useState("");
   const [success, setSuccess] = useState(null);
   const [error, setError] = useState(null);

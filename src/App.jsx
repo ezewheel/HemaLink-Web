@@ -1,4 +1,3 @@
-import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Dashboard from "./components/ui/Dashboard";
 import CampaignsList from "./components/ui/campaignsList/CampaignsList";

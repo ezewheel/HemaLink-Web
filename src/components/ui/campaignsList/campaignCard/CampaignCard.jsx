@@ -34,7 +34,6 @@ const CampaignCard = ({
   const [submitted, setSubmitted] = useState(false);
   const [localRemaining, setLocalRemaining] = useState(remainingUnits);
   const [localStatus, setLocalStatus] = useState(requestStatus);
-  const [hasDonated, setHasDonated] = useState(false);
   const [pending, run] = useAsyncAction();
 
   const openModal = () => setShow(true);
@@ -73,7 +72,6 @@ const CampaignCard = ({
         });
         const newRemaining = localRemaining - 1;
         setLocalRemaining(newRemaining);
-        setHasDonated(true);
         if (newRemaining <= 0) {
           setLocalStatus("Completed");
         }
