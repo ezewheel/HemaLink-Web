@@ -1,5 +1,10 @@
 {
     "navigationFallback": {
         "rewrite": "/index.html"
+    },
+    "globalHeaders": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://hemalink-api-e7aeh2fydcasged8.westus3-01.azurewebsites.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "X-Frame-Options": "DENY",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
     }
 }
