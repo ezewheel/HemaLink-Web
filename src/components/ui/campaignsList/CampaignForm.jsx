@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   CModal,
   CModalHeader,
@@ -14,6 +14,7 @@ import { getRequesters, ADMISSION_ACCEPTED } from '../entities/entities.services
 import useAsyncAction from '../../../hooks/useAsyncAction';
 
 const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideRequester = false }) => {
+  const titleId = useId();
   const isEditing = !!initial;
   const showRequester = !isEditing && !hideRequester;
   const [form, setForm] = useState({
@@ -110,9 +111,9 @@ const CampaignForm = ({ initial = null, onSave, onClose, visible = true, hideReq
   };
 
   return (
-    <CModal visible={visible} onClose={onClose} backdrop>
+    <CModal visible={visible} onClose={onClose} backdrop aria-labelledby={titleId}>
       <CModalHeader>
-        <CModalTitle>{initial ? 'Edit Campaign' : 'New Campaign'}</CModalTitle>
+        <CModalTitle id={titleId}>{initial ? 'Edit Campaign' : 'New Campaign'}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <form id="campaign-form" onSubmit={submit} className="donor-form" noValidate>

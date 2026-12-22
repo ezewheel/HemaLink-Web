@@ -53,7 +53,7 @@ const Login = () => {
     <div>
       <div className="text-center mb-4">
         <img src={logo} alt="HemaLink" style={{ width: 64, height: 64, marginBottom: 12 }} />
-        <h4 style={{ fontWeight: 700 }}>Welcome to HemaLink</h4>
+        <h4 id="auth-modal-title" style={{ fontWeight: 700 }}>Welcome to HemaLink</h4>
         <p className="text-muted" style={{ fontSize: '0.9rem' }}>Sign in to manage your campaigns and donations</p>
       </div>
 
@@ -67,6 +67,7 @@ const Login = () => {
 
       <Form onSubmit={handleLogin}>
         <Form.Group className="mb-2" controlId="formUser">
+          <Form.Label visuallyHidden>Email</Form.Label>
           <Form.Control
             type="text"
             placeholder="Email"
@@ -77,6 +78,7 @@ const Login = () => {
           />
         </Form.Group>
         <Form.Group className="mb-3" controlId="formPassword">
+          <Form.Label visuallyHidden>Password</Form.Label>
           <Form.Control
             type="password"
             placeholder="Password"
@@ -103,7 +105,7 @@ const Login = () => {
       <div className="mt-4 p-3 rounded bg-body-tertiary" style={{ fontSize: '0.85rem' }}>
         <div className="fw-semibold mb-1">Demo accounts</div>
         <div className="text-muted mb-2">
-          Password for all: <code>{DEMO_PASSWORD}</code>. Click one to fill in the form.
+          Password for all: <code className="text-body">{DEMO_PASSWORD}</code>. Click one to fill in the form.
         </div>
         <div className="d-grid gap-1">
           {DEMO_ACCOUNTS.map(({ role, email }) => (

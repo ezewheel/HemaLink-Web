@@ -1,13 +1,15 @@
 import { CModal, CModalHeader, CModalTitle, CModalBody, CModalFooter, CButton, CSpinner } from '@coreui/react';
+import { useId } from 'react';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 
 const DeleteConfirm = ({ visible = false, onClose, onConfirm, itemName = 'this item', title = 'Confirm Delete', actionLabel = 'Delete', actionVerb = 'delete', details = null }) => {
   const [pending, run] = useAsyncAction();
+  const titleId = useId();
 
   return (
-    <CModal visible={visible} onClose={onClose} backdrop>
+    <CModal visible={visible} onClose={onClose} backdrop aria-labelledby={titleId}>
       <CModalHeader>
-        <CModalTitle>{title}</CModalTitle>
+        <CModalTitle id={titleId}>{title}</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <p className="mb-0">Are you sure you want to {actionVerb} {itemName}?</p>

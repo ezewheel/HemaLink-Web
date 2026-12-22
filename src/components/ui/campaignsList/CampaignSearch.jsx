@@ -7,6 +7,7 @@ const CampaignSearch = ({ onSearch, search }) => {
 
   return (
     <Form.Group className="mt-4 mb-2 campaign-search-group" controlId="searchCampaign">
+      <Form.Label visuallyHidden>Find campaigns</Form.Label>
       <Form.Control
         type="text"
         placeholder="Find campaigns..."

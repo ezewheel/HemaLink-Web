@@ -88,11 +88,6 @@
 	white-space: nowrap
 }
 
-/* El gris de Bootstrap sobre fondo oscuro parece un botón deshabilitado. */
-:root[data-bs-theme="dark"] .row-actions .btn-outline-secondary {
-	--bs-btn-color: #ced4da;
-}
-
 .modal {
 	background: #fff;
 	padding: 16px;

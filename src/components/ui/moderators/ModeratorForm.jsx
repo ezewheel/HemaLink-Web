@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import useLowercaseEmail from '../../../hooks/useLowercaseEmail';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 import {
@@ -14,6 +14,7 @@ import {
 const EMAIL_IN_USE = 'This email is already used.';
 
 const ModeratorForm = ({ onSave, onClose, visible = true }) => {
+  const titleId = useId();
   const [form, setForm] = useState({ name: '', password: '' });
   const [email, setEmail, resetEmail] = useLowercaseEmail('');
   const [errors, setErrors] = useState({});
@@ -65,9 +66,9 @@ const ModeratorForm = ({ onSave, onClose, visible = true }) => {
   };
 
   return (
-    <CModal visible={visible} onClose={onClose} backdrop>
+    <CModal visible={visible} onClose={onClose} backdrop aria-labelledby={titleId}>
       <CModalHeader>
-        <CModalTitle>Add Moderator</CModalTitle>
+        <CModalTitle id={titleId}>Add Moderator</CModalTitle>
       </CModalHeader>
       <CModalBody>
         <form id="moderator-form" onSubmit={submit} className="donor-form" noValidate>

@@ -1,13 +1,15 @@
 import { CModal, CModalHeader, CModalTitle, CModalBody, CModalFooter, CButton, CSpinner } from '@coreui/react';
+import { useId } from 'react';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 
 const PromoteConfirm = ({ visible = false, onClose, onConfirm, moderatorName = 'this moderator' }) => {
   const [pending, run] = useAsyncAction();
+  const titleId = useId();
 
   return (
-    <CModal visible={visible} onClose={onClose} backdrop>
+    <CModal visible={visible} onClose={onClose} backdrop aria-labelledby={titleId}>
       <CModalHeader>
-        <CModalTitle>Promote to Admin</CModalTitle>
+        <CModalTitle id={titleId}>Promote to Admin</CModalTitle>
       </CModalHeader>
       <CModalBody>
         Are you sure you want to promote <strong>{moderatorName}</strong> to Admin?

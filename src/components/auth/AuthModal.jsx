@@ -13,7 +13,7 @@ const AuthModal = () => {
 	}
 
 	return (
-		<Modal show={showAuthModal} onHide={() => setShowAuthModal(false)} centered>
+		<Modal show={showAuthModal} onHide={() => setShowAuthModal(false)} centered aria-labelledby="auth-modal-title">
 			<Modal.Body style={{ padding: '2rem' }}>
 				{modalView === "login" ? <LoginForm /> : <RegisterForm />}
 			</Modal.Body>

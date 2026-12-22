@@ -10,6 +10,7 @@ import { ROLES } from '../../../services/authContext/auth.utils';
 import useAsyncAction from '../../../hooks/useAsyncAction';
 import { CSpinner } from '@coreui/react';
 import { Form } from 'react-bootstrap';
+import SortableHeader from '../shared/sortableHeader/SortableHeader';
 
 const EntitiesTable = () => {
   const { isAuthenticated, role } = useContext(AuthContext);
@@ -70,10 +71,6 @@ const EntitiesTable = () => {
     }
   };
 
-  const sortIndicator = (key) => {
-    if (sortKey !== key) return ' \u2195';
-    return sortDir === 'asc' ? ' \u2191' : ' \u2193';
-  };
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [showDelete, setShowDelete] = useState(false);
@@ -128,12 +125,8 @@ const EntitiesTable = () => {
       <table className="donors-table">
         <thead>
           <tr>
-            <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('name')}>
-              Name{sortIndicator('name')}
-            </th>
-            <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('email')}>
-              Email{sortIndicator('email')}
-            </th>
+            <SortableHeader label="Name" column="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+            <SortableHeader label="Email" column="email" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
             <th>Status</th>
             <th>Actions</th>
           </tr>

@@ -85,6 +85,46 @@
   --bs-success-rgb: 56, 193, 114 !important;
 }
 
+/* Contraste mínimo (WCAG AA) del texto en rojo y de los botones de contorno. */
+:root[data-bs-theme="light"] .sidebar .footer-link.text-danger {
+  color: #b02a37 !important;
+}
+
+:root[data-bs-theme="dark"] .sidebar .footer-link.text-danger {
+  color: #ea868f !important;
+}
+
+/* En el tema oscuro, el gris además parecía un botón deshabilitado. */
+:root[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: #ced4da;
+}
+
+:root[data-bs-theme="dark"] .btn-outline-danger {
+  --bs-btn-color: #ea868f;
+}
+
+:root[data-bs-theme="dark"] .btn-outline-success {
+  --bs-btn-color: #75b798;
+}
+
+/* Encabezado ordenable: un botón con el aspecto del encabezado. */
+.sort-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sort-button:focus-visible {
+  outline: 2px solid var(--bs-focus-ring-color, #0d6efd);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .c-modal-backdrop, .modal-backdrop {
   background-color: rgba(0,0,0,0.5) !important;
   background-image: none !important;

@@ -40,7 +40,7 @@ const CancelAppointment = () => {
   });
 
   return (
-    <div className="d-flex p-3 overflow-auto" style={{ height: '100dvh' }}>
+    <main className="d-flex p-3 overflow-auto" style={{ height: '100dvh' }}>
       <Card className="m-auto w-100 text-center shadow-sm" style={{ maxWidth: 480 }}>
         <Card.Body className="p-4">
           <img src={logo} alt="HemaLink" className="mb-3" style={{ width: 64, height: 64 }} />
@@ -61,7 +61,7 @@ const CancelAppointment = () => {
           <Link to="/">Back to campaigns</Link>
         </Card.Body>
       </Card>
-    </div>
+    </main>
   );
 };
 
