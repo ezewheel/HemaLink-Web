@@ -10,9 +10,9 @@ La primera carga puede tardar cerca de un minuto: el servidor gratuito se apaga 
 
 | Rol | Funciones |
 | --- | --- |
-| Donante (sin cuenta) | Ver y buscar campañas abiertas, reservar un turno y cancelarlo desde el link que llega por email |
-| Solicitante (hospital o entidad) | Crear, editar y cancelar sus propias campañas |
-| Moderador | Aprobar o rechazar entidades, crear y editar campañas de cualquiera de ellas y ver los donantes |
+| Donante (sin cuenta) | Ver y buscar campañas abiertas, reservar un turno y cancelarlo desde el link que llega por email. Si la campaña cambia de fecha o de lugar, le llega un email con los datos nuevos |
+| Solicitante (hospital o entidad) | Crear, editar y cancelar sus propias campañas, filtrarlas por estado y ver quiénes se anotaron |
+| Moderador | Aprobar o rechazar entidades (una rechazada se puede aprobar después), ver todas las campañas en cualquier estado, crear y editar campañas de cualquier entidad y ver sus donantes |
 | Administrador | Lo mismo que un moderador y, además, cancelar campañas, borrar cuentas y registrar o promover moderadores |
 
 ### Cuentas de prueba
@@ -68,7 +68,9 @@ Otros comandos:
 
 ## Despliegue
 
-Un push a `main` despliega la web en Azure Static Web Apps con GitHub Actions (`.github/workflows/azure-static-web-apps-mango-dune-0f7b85e0f.yml`). La URL de la API (`VITE_API_URL`) se configura en ese mismo workflow.
+Un push a `main` despliega la web en Azure Static Web Apps con GitHub Actions (`.github/workflows/azure-static-web-apps-mango-dune-0f7b85e0f.yml`). Antes corre `npm run lint`: si falla, no se despliega. La URL de la API (`VITE_API_URL`) se configura en ese mismo workflow.
+
+Los encabezados de seguridad (entre ellos la `Content-Security-Policy`) están en `public/staticwebapp.config.json`. La política solo permite pedidos a la API de producción: si cambia su URL, hay que actualizarla también en `connect-src`, o la web no va a poder conectarse. La dirección del sitio también aparece en `index.html`, en las etiquetas de la vista previa del link (`og:url` y `og:image`).
 
 ## Tecnologías
 
