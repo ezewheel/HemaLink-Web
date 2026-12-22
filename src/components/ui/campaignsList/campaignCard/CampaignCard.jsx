@@ -1,16 +1,19 @@
 import { Card, Button, Badge, Modal, Form, ProgressBar, Spinner } from "react-bootstrap";
-import { useState } from "react";
+import { useId, useState } from "react";
 import CIcon from "@coreui/icons-react";
 import { cilCalendar, cilLocationPin } from "@coreui/icons";
 import { signUpToDonate, formatBloodType, formatCampaignDate } from "../campaigns.services";
 import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
 import useAsyncAction from "../../../../hooks/useAsyncAction";
+import StatusBadge from "../../shared/statusBadge/StatusBadge";
 import "./campaignCard.css";
 
 // Teléfonos como se escriben habitualmente: "+54 9 341 555-1234", "(0341) 155-1234".
 const PHONE_ALLOWED_CHARS = /[^\d+\s()-]/g;
 const PHONE_FORMAT = /^\+?[\d\s()-]+$/;
 const countDigits = (value) => value.replace(/\D/g, "").length;
+// Sobre verde o amarillo, el texto blanco no se lee.
+const DARK_TEXT_BADGES = ["success", "warning"];
 
 const CampaignCard = ({
   id,
@@ -31,7 +34,6 @@ const CampaignCard = ({
   const [submitted, setSubmitted] = useState(false);
   const [localRemaining, setLocalRemaining] = useState(remainingUnits);
   const [localStatus, setLocalStatus] = useState(requestStatus);
-  const [hasDonated, setHasDonated] = useState(false);
   const [pending, run] = useAsyncAction();
 
   const openModal = () => setShow(true);
@@ -70,7 +72,6 @@ const CampaignCard = ({
         });
         const newRemaining = localRemaining - 1;
         setLocalRemaining(newRemaining);
-        setHasDonated(true);
         if (newRemaining <= 0) {
           setLocalStatus("Completed");
         }
@@ -81,19 +82,6 @@ const CampaignCard = ({
       }
     });
   };
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Open":
-        return "success";
-      case "Urgent":
-        return "danger";
-      case "Completed":
-        return "info";
-      default:
-        return "secondary";
-    }
-  };
-
   const getBloodTypeColor = (bloodType) => {
     const colors = {
       "O+": "danger",
@@ -108,6 +96,17 @@ const CampaignCard = ({
     return colors[bloodType] || "dark";
   };
 
+  const renderBloodType = (bt) => {
+    const bg = getBloodTypeColor(formatBloodType(bt));
+    return (
+      <Badge key={bt} className="bloodtype-font" bg={bg} text={DARK_TEXT_BADGES.includes(bg) ? "dark" : undefined}>
+        {formatBloodType(bt)}
+      </Badge>
+    );
+  };
+  const bookingTitleId = useId();
+  const successTitleId = useId();
+
   const registered = targetUnits - localRemaining;
 
   return (
@@ -118,14 +117,10 @@ const CampaignCard = ({
       <Card.Body className="d-flex flex-column flex-grow-1">
         <div className="d-flex justify-content-between align-items-baseline gap-2 mb-2">
           <Card.Title className="mb-0">{requesterName}</Card.Title>
-          <span className={`text-${getStatusColor(localStatus)}`}>{localStatus}</span>
+          <StatusBadge status={localStatus} />
         </div>
         <div className="d-flex flex-wrap gap-1 mb-3">
-          {bloodTypesNeeded.map((bt) => (
-            <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
-              {formatBloodType(bt)}
-            </Badge>
-          ))}
+          {bloodTypesNeeded.map(renderBloodType)}
         </div>
         <div className="mb-3">
           <div className="d-flex align-items-center gap-2">
@@ -139,13 +134,15 @@ const CampaignCard = ({
         </div>
         <div className="mt-auto">
           <div className="small mb-1">{registered} of {targetUnits} donors</div>
-          <ProgressBar
-            now={registered}
-            max={targetUnits}
-            variant="danger"
-            className="donors-progress"
-            aria-label={`${registered} of ${targetUnits} donors registered`}
-          />
+          {/* Con una barra hija, el nombre queda en el elemento con role="progressbar". */}
+          <ProgressBar className="donors-progress">
+            <ProgressBar
+              now={registered}
+              max={targetUnits}
+              variant="danger"
+              aria-label={`${registered} of ${targetUnits} donors registered`}
+            />
+          </ProgressBar>
         </div>
         {!window.localStorage.getItem("hemalink-token") && (
           <Button
@@ -159,9 +156,9 @@ const CampaignCard = ({
         )}
       </Card.Body>
 
-      <Modal show={show} onHide={closeModal} centered>
+      <Modal show={show} onHide={closeModal} centered aria-labelledby={bookingTitleId}>
         <Modal.Header closeButton>
-          <Modal.Title>Donate — {requesterName}</Modal.Title>
+          <Modal.Title id={bookingTitleId}>Donate — {requesterName}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <div className="mb-3">
@@ -170,11 +167,7 @@ const CampaignCard = ({
             <div className="d-flex align-items-center gap-2">
               <strong>Blood types needed:</strong>
               <div className="d-flex flex-wrap gap-1">
-                {bloodTypesNeeded.map((bt) => (
-                  <Badge key={bt} className="bloodtype-font" bg={getBloodTypeColor(formatBloodType(bt))}>
-                    {formatBloodType(bt)}
-                  </Badge>
-                ))}
+                {bloodTypesNeeded.map(renderBloodType)}
               </div>
             </div>
           </div>
@@ -242,9 +235,9 @@ const CampaignCard = ({
         </Modal.Body>
       </Modal>
 
-      <Modal show={showSuccess} onHide={() => setShowSuccess(false)} centered>
+      <Modal show={showSuccess} onHide={() => setShowSuccess(false)} centered aria-labelledby={successTitleId}>
         <Modal.Header closeButton>
-          <Modal.Title>Booking confirmed</Modal.Title>
+          <Modal.Title id={successTitleId}>Booking confirmed</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <p>Thank you! You'll receive a confirmation email shortly.</p>

@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import './donors.css';
 import { getRequesters } from './donors.services.js';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
+import SortableHeader from '../shared/sortableHeader/SortableHeader';
 
 const DonorsTable = () => {
   const [donors, setDonors] = useState([]);
@@ -31,10 +32,6 @@ const DonorsTable = () => {
     }
   };
 
-  const sortIndicator = (key) => {
-    if (sortKey !== key) return ' \u2195';
-    return sortDir === 'asc' ? ' \u2191' : ' \u2193';
-  };
 
   const sorted = useMemo(() => {
     const copy = [...donors];
@@ -61,9 +58,7 @@ const DonorsTable = () => {
       <table className="donors-table">
         <thead>
           <tr>
-            <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('name')}>
-              Name{sortIndicator('name')}
-            </th>
+            <SortableHeader label="Name" column="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
             <th>Email</th>
             <th>Phone</th>
           </tr>

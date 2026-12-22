@@ -10,6 +10,7 @@ import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import { getAllBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, registeredDonors, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
+import SortableHeader from '../shared/sortableHeader/SortableHeader';
 
 const CampaignsTable = forwardRef((props, ref) => {
   const { isAuthenticated, role } = useContext(AuthContext);
@@ -47,10 +48,6 @@ const CampaignsTable = forwardRef((props, ref) => {
     }
   };
 
-  const sortIndicator = (key) => {
-    if (sortKey !== key) return ' \u2195';
-    return sortDir === 'asc' ? ' \u2191' : ' \u2193';
-  };
 
   const handleAdd = () => {
     setEditing(null);
@@ -122,13 +119,9 @@ const CampaignsTable = forwardRef((props, ref) => {
       <table className="donors-table">
         <thead>
           <tr>
-            <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requesterName')}>
-              Entity{sortIndicator('requesterName')}
-            </th>
+            <SortableHeader label="Entity" column="requesterName" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
             <th>Blood Types</th>
-            <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requestDate')}>
-              Date{sortIndicator('requestDate')}
-            </th>
+            <SortableHeader label="Date" column="requestDate" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
             <th>Location</th>
             <th>Registered Donors</th>
             <th>Status</th>

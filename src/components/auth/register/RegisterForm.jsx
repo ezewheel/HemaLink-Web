@@ -7,7 +7,7 @@ import logo from "../../../assets/hemalink_isotype.png";
 
 const Register = () => {
   const [name, setName] = useState("");
-  const [email, setEmail, resetEmail] = useLowercaseEmail("");
+  const [email, setEmail] = useLowercaseEmail("");
   const [password, setPassword] = useState("");
   const [success, setSuccess] = useState(null);
   const [error, setError] = useState(null);
@@ -36,7 +36,7 @@ const Register = () => {
     <div>
       <div className="text-center mb-4">
         <img src={logo} alt="HemaLink" style={{ width: 64, height: 64, marginBottom: 12 }} />
-        <h4 style={{ fontWeight: 700 }}>Entity Registration</h4>
+        <h4 id="auth-modal-title" style={{ fontWeight: 700 }}>Entity Registration</h4>
         <p className="text-muted" style={{ fontSize: '0.9rem' }}>Register your organization to start creating donation campaigns</p>
       </div>
 
@@ -45,6 +45,7 @@ const Register = () => {
 
       <Form onSubmit={handleRegister}>
         <Form.Group className="mb-2" controlId="formName">
+          <Form.Label visuallyHidden>Entity or organization name</Form.Label>
           <Form.Control
             type="text"
             placeholder="Entity / Organization Name"
@@ -55,6 +56,7 @@ const Register = () => {
           />
         </Form.Group>
         <Form.Group className="mb-2" controlId="formEmail">
+          <Form.Label visuallyHidden>Contact email</Form.Label>
           <Form.Control
             type="email"
             placeholder="Contact Email"
@@ -67,6 +69,7 @@ const Register = () => {
           {emailError && <Form.Text className="text-danger">{emailError}</Form.Text>}
         </Form.Group>
         <Form.Group className="mb-3" controlId="formPassword">
+          <Form.Label visuallyHidden>Password</Form.Label>
           <Form.Control
             type="password"
             placeholder="Password"

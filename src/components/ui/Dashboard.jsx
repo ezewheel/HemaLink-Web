@@ -24,9 +24,9 @@ const Dashboard = () => {
       <AuthModal />
       {isAuthenticated && isMobile ? (
         <>
-          <section className="app-content has-bottom-nav">
+          <main className="app-content has-bottom-nav">
             <Outlet />
-          </section>
+          </main>
           <BottomNavBar />
         </>
       ) : (
@@ -34,9 +34,9 @@ const Dashboard = () => {
           <section>
             {isAuthenticated ? <Sidebar /> : <Topbar />}
           </section>
-          <section className="app-content">
+          <main className="app-content">
             <Outlet />
-          </section>
+          </main>
         </>
       )}
     </div>

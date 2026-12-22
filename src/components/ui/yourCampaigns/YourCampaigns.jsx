@@ -9,6 +9,7 @@ import ActionAlert from '../shared/actionAlert/ActionAlert';
 import StatusFilter from '../shared/statusFilter/StatusFilter';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import '../donors/donors.css';
+import SortableHeader from '../shared/sortableHeader/SortableHeader';
 
 const YourCampaigns = () => {
   const [campaigns, setCampaigns] = useState([]);
@@ -52,10 +53,6 @@ const YourCampaigns = () => {
     }
   };
 
-  const sortIndicator = (key) => {
-    if (sortKey !== key) return ' \u2195';
-    return sortDir === 'asc' ? ' \u2191' : ' \u2193';
-  };
 
   const sorted = useMemo(() => {
     const copy = [...campaigns];
@@ -156,9 +153,7 @@ const YourCampaigns = () => {
             <thead>
               <tr>
                 <th>Blood Types</th>
-                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleSort('requestDate')}>
-                  Date{sortIndicator('requestDate')}
-                </th>
+                <SortableHeader label="Date" column="requestDate" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <th>Address</th>
                 <th>Registered Donors</th>
                 <th>Status</th>

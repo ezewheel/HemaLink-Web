@@ -1,4 +1,4 @@
-export const NETWORK_ERROR_MESSAGE = "Can't reach the server. Check your internet connection and try again.";
+const NETWORK_ERROR_MESSAGE = "Can't reach the server. Check your internet connection and try again.";
 
 // fetch, pero sin conexión (o con la API caída) lanza un error que se puede mostrar,
 // en lugar de "Failed to fetch", que cambia según el navegador.
