@@ -9,6 +9,9 @@ import { ROLES } from "../../../services/authContext/auth.utils";
 import { getBloodRequests } from "./campaigns.services";
 import '../donors/donors.css';
 
+// Para buscar sin importar tildes ni mayúsculas: "alvarez" encuentra "Álvarez" y "orono", "Oroño".
+const normalizeSearch = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
 const CampaignsList = () => {
   const [search, setSearch] = useState("");
   const [campaigns, setCampaigns] = useState([]);
@@ -47,14 +50,12 @@ const CampaignsList = () => {
     );
   }
 
+  const query = normalizeSearch(search.trim());
   const mappedCampaigns = campaigns
-    .filter((c) => {
-      const query = search.toLowerCase();
-      return (
-        c.requesterName.toLowerCase().includes(query) ||
-        c.address.toLowerCase().includes(query)
-      );
-    })
+    .filter((c) =>
+      normalizeSearch(c.requesterName).includes(query) ||
+      normalizeSearch(c.address).includes(query)
+    )
     .map((c) => (
       <CampaignCard
         key={c.requestId}
