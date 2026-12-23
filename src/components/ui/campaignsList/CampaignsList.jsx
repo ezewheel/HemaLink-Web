@@ -6,8 +6,12 @@ import AddButton from "../shared/addButton/AddButton";
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
+import usePageTitle from "../../../hooks/usePageTitle";
 import { getBloodRequests } from "./campaigns.services";
 import '../donors/donors.css';
+
+// Para buscar sin importar tildes ni mayúsculas: "alvarez" encuentra "Álvarez" y "orono", "Oroño".
+const normalizeSearch = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 const CampaignsList = () => {
   const [search, setSearch] = useState("");
@@ -18,6 +22,7 @@ const CampaignsList = () => {
   const tableRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
   const isCrudUser = isAuthenticated && role >= ROLES.MODERATOR;
+  usePageTitle(isCrudUser ? "Campaigns" : "Donations");
 
   // Moderador y admin ven CampaignsTable, que pide sus propias campañas.
   useEffect(() => {
@@ -47,14 +52,12 @@ const CampaignsList = () => {
     );
   }
 
+  const query = normalizeSearch(search.trim());
   const mappedCampaigns = campaigns
-    .filter((c) => {
-      const query = search.toLowerCase();
-      return (
-        c.requesterName.toLowerCase().includes(query) ||
-        c.address.toLowerCase().includes(query)
-      );
-    })
+    .filter((c) =>
+      normalizeSearch(c.requesterName).includes(query) ||
+      normalizeSearch(c.address).includes(query)
+    )
     .map((c) => (
       <CampaignCard
         key={c.requestId}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { getOwnBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, registeredDonors, createRequesterBloodRequest, updateRequesterBloodRequest, cancelRequesterBloodRequest } from '../campaignsList/campaigns.services';
 import CampaignForm from '../campaignsList/CampaignForm';
 import CampaignDonors from '../campaignsList/CampaignDonors';
@@ -8,13 +8,13 @@ import StatusBadge from '../shared/statusBadge/StatusBadge';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
 import StatusFilter from '../shared/statusFilter/StatusFilter';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
+import useApiData from '../../../hooks/useApiData';
+import usePageTitle from '../../../hooks/usePageTitle';
 import '../donors/donors.css';
 import SortableHeader from '../shared/sortableHeader/SortableHeader';
 
 const YourCampaigns = () => {
-  const [campaigns, setCampaigns] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  usePageTitle('Your Campaigns');
   const [statusFilter, setStatusFilter] = useState([]);
   const [sortKey, setSortKey] = useState('requestDate');
   const [sortDir, setSortDir] = useState('desc');
@@ -22,27 +22,12 @@ const YourCampaigns = () => {
   const [editing, setEditing] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [showCancel, setShowCancel] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
   const [actionError, setActionError] = useState(null);
   const [donorsOf, setDonorsOf] = useState(null);
 
-  const fetchCampaigns = (statuses) => {
-    setLoading(true);
-    getOwnBloodRequests(statuses)
-      .then((data) => { setCampaigns(data); setError(null); })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getOwnBloodRequests(statusFilter)
-      .then((data) => { if (!cancelled) { setCampaigns(data); setError(null); } })
-      .catch((err) => { if (!cancelled) setError(err.message); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [statusFilter, reloadKey]);
+  const loadCampaigns = useCallback(() => getOwnBloodRequests(statusFilter), [statusFilter]);
+  const { data, loading, refreshing, error, reload } = useApiData(loadCampaigns);
+  const campaigns = useMemo(() => data ?? [], [data]);
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -90,10 +75,10 @@ const YourCampaigns = () => {
     try {
       await cancelRequesterBloodRequest(cancelTarget.requestId);
       setActionError(null);
-      fetchCampaigns(statusFilter);
+      reload();
     } catch (err) {
       setActionError(err.message);
-      fetchCampaigns(statusFilter);
+      reload();
     }
     setShowCancel(false);
     setCancelTarget(null);
@@ -108,7 +93,7 @@ const YourCampaigns = () => {
     }
     setShowForm(false);
     setEditing(null);
-    fetchCampaigns(statusFilter);
+    reload();
   };
 
   return (
@@ -138,18 +123,18 @@ const YourCampaigns = () => {
         actionVerb="cancel"
         details="Registered donors will be notified by email."
       />
-      <StatusFilter selected={statusFilter} onChange={setStatusFilter} />
+      <StatusFilter selected={statusFilter} onChange={setStatusFilter} busy={refreshing} />
       <hr />
       <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       {loading ? (
         <LoadingMessage>Loading your campaigns...</LoadingMessage>
       ) : error ? (
-        <LoadError title="Couldn't load your campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+        <LoadError title="Couldn't load your campaigns." message={error} onRetry={reload} />
       ) : !sorted.length ? (
         <p>{statusFilter.length ? 'No campaigns match this filter.' : 'You have no campaigns yet.'}</p>
       ) : (
         <div className="donors-container">
-          <table className="donors-table">
+          <table className="donors-table" aria-busy={refreshing}>
             <thead>
               <tr>
                 <th>Blood Types</th>

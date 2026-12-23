@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useContext, useMemo, forwardRef, useImperativeHandle } from 'react';
+import { useState, useContext, useMemo, forwardRef, useImperativeHandle } from 'react';
 import '../donors/donors.css';
 import ModeratorForm from './ModeratorForm';
 import PromoteConfirm from './PromoteConfirm';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
+import useApiData from '../../../hooks/useApiData';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
 import SortableHeader from '../shared/sortableHeader/SortableHeader';
@@ -16,12 +17,19 @@ import {
   promoteModerator,
 } from './moderators.services';
 
+// Admins y moderadores juntos, cada uno con su tipo.
+const loadStaff = async () => {
+  const [modsData, adminsData] = await Promise.all([getModerators(), getAdmins()]);
+  const mods = (Array.isArray(modsData) ? modsData : []).map((m) => ({ ...m, type: 'Moderator' }));
+  const admins = (Array.isArray(adminsData) ? adminsData : []).map((a) => ({ ...a, type: 'Admin' }));
+  return [...admins, ...mods];
+};
+
 const ModeratorsTable = forwardRef((props, ref) => {
   const { isAuthenticated, role } = useContext(AuthContext);
   const isAdmin = isAuthenticated && role === ROLES.ADMIN;
-  const [moderators, setModerators] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data, loading, refreshing, error, reload } = useApiData(loadStaff);
+  const moderators = useMemo(() => data ?? [], [data]);
 
   const [sortKey, setSortKey] = useState('type');
   const [sortDir, setSortDir] = useState('asc');
@@ -57,28 +65,6 @@ const ModeratorsTable = forwardRef((props, ref) => {
   const [promoteTarget, setPromoteTarget] = useState(null);
   const [showPromote, setShowPromote] = useState(false);
 
-  const fetchModerators = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const [modsData, adminsData] = await Promise.all([
-        getModerators(),
-        getAdmins(),
-      ]);
-      const mods = (Array.isArray(modsData) ? modsData : []).map((m) => ({ ...m, type: 'Moderator' }));
-      const admins = (Array.isArray(adminsData) ? adminsData : []).map((a) => ({ ...a, type: 'Admin' }));
-      setModerators([...admins, ...mods]);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchModerators();
-  }, [fetchModerators]);
-
   const handleAdd = () => {
     setShowForm(true);
   };
@@ -89,7 +75,7 @@ const ModeratorsTable = forwardRef((props, ref) => {
   const handleSave = async (form) => {
     await createModerator(form);
     setShowForm(false);
-    fetchModerators();
+    reload();
   };
 
   const handleDelete = (mod) => {
@@ -102,7 +88,7 @@ const ModeratorsTable = forwardRef((props, ref) => {
     try {
       await deleteModerator(deleteTarget.id);
       setActionError(null);
-      fetchModerators();
+      reload();
     } catch (err) {
       setActionError(err.message);
     }
@@ -120,7 +106,7 @@ const ModeratorsTable = forwardRef((props, ref) => {
     try {
       await promoteModerator(promoteTarget.email);
       setActionError(null);
-      fetchModerators();
+      reload();
     } catch (err) {
       setActionError(err.message);
     }
@@ -129,12 +115,12 @@ const ModeratorsTable = forwardRef((props, ref) => {
   };
 
   if (loading) return <LoadingMessage>Loading moderators and admins...</LoadingMessage>;
-  if (error) return <LoadError title="Couldn't load the moderators." message={error} onRetry={fetchModerators} />;
+  if (error) return <LoadError title="Couldn't load the moderators." message={error} onRetry={reload} />;
 
   return (
     <div className="donors-container">
       <ActionAlert message={actionError} onClose={() => setActionError(null)} />
-      <table className="donors-table">
+      <table className="donors-table" aria-busy={refreshing}>
         <thead>
           <tr>
             <SortableHeader label="Name" column="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />

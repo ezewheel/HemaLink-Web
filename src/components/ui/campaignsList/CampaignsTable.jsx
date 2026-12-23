@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useContext, forwardRef, useImperativeHandle } from "react";
+import React, { useState, useMemo, useContext, useCallback, forwardRef, useImperativeHandle } from "react";
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import CampaignForm from './CampaignForm';
@@ -7,6 +7,7 @@ import StatusBadge from '../shared/statusBadge/StatusBadge';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
 import StatusFilter from '../shared/statusFilter/StatusFilter';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
+import useApiData from '../../../hooks/useApiData';
 import { getAllBloodRequests, formatBloodType, formatCampaignDate, canEditCampaign, registeredDonors, updateBloodRequest, deleteBloodRequest, createBloodRequest } from "./campaigns.services";
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
@@ -15,9 +16,6 @@ import SortableHeader from '../shared/sortableHeader/SortableHeader';
 const CampaignsTable = forwardRef((props, ref) => {
   const { isAuthenticated, role } = useContext(AuthContext);
   const isAdmin = isAuthenticated && role === ROLES.ADMIN;
-  const [campaigns, setCampaigns] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -25,19 +23,12 @@ const CampaignsTable = forwardRef((props, ref) => {
   const [showDelete, setShowDelete] = useState(false);
   const [sortKey, setSortKey] = useState('requestDate');
   const [sortDir, setSortDir] = useState('desc');
-  const [reloadKey, setReloadKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState([]);
   const [donorsOf, setDonorsOf] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getAllBloodRequests(statusFilter)
-      .then((data) => { if (!cancelled) { setCampaigns(data); setError(null); } })
-      .catch((err) => { if (!cancelled) setError(err.message); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [statusFilter, reloadKey]);
+  const loadCampaigns = useCallback(() => getAllBloodRequests(statusFilter), [statusFilter]);
+  const { data, loading, refreshing, error, reload } = useApiData(loadCampaigns);
+  const campaigns = useMemo(() => data ?? [], [data]);
 
   const toggleSort = (key) => {
     if (sortKey === key) {
@@ -76,7 +67,7 @@ const CampaignsTable = forwardRef((props, ref) => {
       setActionError(err.message);
     }
     // La campaña cambia de estado, y otro pudo haberla cambiado: se vuelve a pedir la lista.
-    setReloadKey((k) => k + 1);
+    reload();
     setShowDelete(false);
     setDeleteTarget(null);
   };
@@ -90,7 +81,7 @@ const CampaignsTable = forwardRef((props, ref) => {
       await createBloodRequest(formData);
     }
     setShowForm(false);
-    setReloadKey((k) => k + 1);
+    reload();
   };
 
   const sorted = useMemo(() => {
@@ -112,11 +103,11 @@ const CampaignsTable = forwardRef((props, ref) => {
   const content = loading ? (
     <LoadingMessage>Loading campaigns...</LoadingMessage>
   ) : error ? (
-    <LoadError title="Couldn't load the campaigns." message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+    <LoadError title="Couldn't load the campaigns." message={error} onRetry={reload} />
   ) : !sorted.length ? (
     <p>{statusFilter.length ? 'No campaigns match this filter.' : 'There are no campaigns yet.'}</p>
   ) : (
-      <table className="donors-table">
+      <table className="donors-table" aria-busy={refreshing}>
         <thead>
           <tr>
             <SortableHeader label="Entity" column="requesterName" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
@@ -167,7 +158,7 @@ const CampaignsTable = forwardRef((props, ref) => {
 
   return (
     <div className="donors-container">
-      <StatusFilter selected={statusFilter} onChange={setStatusFilter} />
+      <StatusFilter selected={statusFilter} onChange={setStatusFilter} busy={refreshing} />
       <hr />
       <ActionAlert message={actionError} onClose={() => setActionError(null)} />
       {content}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import useLowercaseEmail from '../../../hooks/useLowercaseEmail';
 import useAsyncAction from '../../../hooks/useAsyncAction';
+import { PASSWORD_HINT, PASSWORD_ERROR, isValidNewPassword } from '../../../services/password';
 import {
   CModal,
   CModalHeader,
@@ -15,6 +16,7 @@ const EMAIL_IN_USE = 'This email is already used.';
 
 const ModeratorForm = ({ onSave, onClose, visible = true }) => {
   const titleId = useId();
+  const hintId = useId();
   const [form, setForm] = useState({ name: '', password: '' });
   const [email, setEmail, resetEmail] = useLowercaseEmail('');
   const [errors, setErrors] = useState({});
@@ -36,6 +38,7 @@ const ModeratorForm = ({ onSave, onClose, visible = true }) => {
       return;
     }
     setForm((f) => ({ ...f, [name]: value }));
+    if (name === 'password') setErrors((prev) => ({ ...prev, password: undefined }));
   };
 
   const validate = () => {
@@ -44,6 +47,7 @@ const ModeratorForm = ({ onSave, onClose, visible = true }) => {
     if (!email.trim()) e.email = 'Email is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Please enter a valid email address';
     if (!form.password) e.password = 'Password is required';
+    else if (!isValidNewPassword(form.password)) e.password = PASSWORD_ERROR;
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -90,8 +94,18 @@ const ModeratorForm = ({ onSave, onClose, visible = true }) => {
           </label>
           <label>
             Password
-            <input name="password" type="password" value={form.password} onChange={handleChange} />
-            {errors.password && <span className="text-danger small">{errors.password}</span>}
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={handleChange}
+              aria-describedby={hintId}
+              style={errors.password ? { borderColor: '#dc3545' } : {}}
+            />
+            <span id={hintId} className={`small ${errors.password ? 'text-danger' : 'text-muted'}`}>
+              {errors.password ?? PASSWORD_HINT}
+            </span>
           </label>
           {errors.api && <div className="text-danger small" role="alert">{errors.api}</div>}
         </form>

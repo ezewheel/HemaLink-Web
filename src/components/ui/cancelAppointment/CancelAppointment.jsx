@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Alert, Button, Card, Spinner } from 'react-bootstrap';
 import { cancelAppointment } from './cancel.services.js';
 import useAsyncAction from '../../../hooks/useAsyncAction';
+import usePageTitle from '../../../hooks/usePageTitle';
 import logo from '../../../assets/hemalink_isotype.svg';
 
 const INVALID_LINK_MESSAGE = 'This cancellation link is not valid. Please check that you opened the complete link from your email.';
@@ -25,6 +26,7 @@ const toResult = (err) => {
 };
 
 const CancelAppointment = () => {
+  usePageTitle('Cancel appointment');
   const { bloodRequestId, cancellationToken } = useParams();
   const [result, setResult] = useState(null);
   const [pending, run] = useAsyncAction();

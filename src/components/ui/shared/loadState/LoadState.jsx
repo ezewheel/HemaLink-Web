@@ -28,6 +28,18 @@ export const LoadingMessage = ({ children }) => {
   );
 };
 
+// Al recargar una tabla que ya tiene datos: un spinner chico al lado de los filtros.
+export const RefreshingIndicator = ({ show }) => (
+  <span role="status" className="refreshing-indicator text-muted small">
+    {show && (
+      <>
+        <Spinner animation="border" size="sm" className="me-1" aria-hidden="true" />
+        Updating...
+      </>
+    )}
+  </span>
+);
+
 export const LoadError = ({ title, message, onRetry }) => (
   <div role="alert">
     <p className="text-danger mb-2">

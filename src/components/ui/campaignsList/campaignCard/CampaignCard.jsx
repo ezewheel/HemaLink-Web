@@ -1,10 +1,11 @@
 import { Card, Button, Badge, Modal, Form, ProgressBar, Spinner } from "react-bootstrap";
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import CIcon from "@coreui/icons-react";
 import { cilCalendar, cilLocationPin } from "@coreui/icons";
 import { signUpToDonate, formatBloodType, formatCampaignDate } from "../campaigns.services";
 import useLowercaseEmail from "../../../../hooks/useLowercaseEmail";
 import useAsyncAction from "../../../../hooks/useAsyncAction";
+import AuthContext from "../../../../services/authContext/AuthContext";
 import StatusBadge from "../../shared/statusBadge/StatusBadge";
 import "./campaignCard.css";
 
@@ -25,6 +26,7 @@ const CampaignCard = ({
   targetUnits,
   requestStatus,
 }) => {
+  const { isAuthenticated } = useContext(AuthContext);
   const [show, setShow] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [email, setEmail, resetEmail] = useLowercaseEmail("");
@@ -144,7 +146,8 @@ const CampaignCard = ({
             />
           </ProgressBar>
         </div>
-        {!window.localStorage.getItem("hemalink-token") && (
+        {/* Solo para donantes: las cuentas (entidades y personal) no reservan turnos. */}
+        {!isAuthenticated && (
           <Button
             variant={localStatus === "Completed" ? "secondary" : "danger"}
             className="w-100 ms-0 mt-3"
