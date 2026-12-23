@@ -85,6 +85,11 @@
   --bs-success-rgb: 56, 193, 114 !important;
 }
 
+/* Son botones: sin esto, el texto se centra en vez de alinearse con el resto. */
+.sidebar .footer-link {
+  text-align: start;
+}
+
 /* Contraste mínimo (WCAG AA) del texto en rojo y de los botones de contorno. */
 :root[data-bs-theme="light"] .sidebar .footer-link.text-danger {
   color: #b02a37 !important;

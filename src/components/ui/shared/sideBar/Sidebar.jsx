@@ -13,7 +13,6 @@ import {
   CSidebarNav,
   CSidebarFooter,
   CNavItem,
-  CNavLink,
 } from "@coreui/react";
 
 import CIcon from "@coreui/icons-react";
@@ -112,38 +111,36 @@ const Sidebar = () => {
               <div className="opacity-75">{ROLE_LABELS[role] ?? "Unknown"}</div>
             </div>
           )}
-          <CNavLink
+          {/* Botones, no links: así se alcanzan con Tab y se activan con Enter o Espacio. */}
+          <button
+            type="button"
             onClick={handleToggleTheme}
             className="nav-link footer-link"
-            role="button"
-            style={{ cursor: "pointer" }}
           >
             <CIcon
               icon={theme === THEME.DARK ? cilSun : cilMoon}
               className="nav-icon me-2"
             />
             {theme === THEME.DARK ? "Light Mode" : "Dark Mode"}
-          </CNavLink>
+          </button>
           {!isAuthenticated ? (
-            <CNavLink
+            <button
+              type="button"
               onClick={() => setShowAuthModal(true)}
               className="nav-link footer-link"
-              role="button"
-              style={{ cursor: "pointer" }}
             >
               <CIcon icon={cilUser} className="nav-icon me-2" />
               Login
-            </CNavLink>
+            </button>
           ) : (
-            <CNavLink
+            <button
+              type="button"
               onClick={() => logout()}
               className="nav-link footer-link text-danger"
-              role="button"
-              style={{ cursor: "pointer" }}
             >
               <CIcon icon={cilAccountLogout} className="nav-icon me-2" />
               Logout
-            </CNavLink>
+            </button>
           )}
         </div>
       </CSidebarFooter>
