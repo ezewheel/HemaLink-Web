@@ -3,6 +3,7 @@ import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import AuthContext from "../../../services/authContext/AuthContext.js";
 import useLowercaseEmail from "../../../hooks/useLowercaseEmail";
 import useAsyncAction from "../../../hooks/useAsyncAction";
+import { PASSWORD_HINT, PASSWORD_ERROR, isValidNewPassword } from "../../../services/password";
 import logo from "../../../assets/hemalink_isotype.png";
 
 const Register = () => {
@@ -13,6 +14,7 @@ const Register = () => {
   const [error, setError] = useState(null);
   const [pending, run] = useAsyncAction();
   const [emailError, setEmailError] = useState(null);
+  const [passwordError, setPasswordError] = useState(null);
   const { setModalView, register } = useContext(AuthContext);
 
   const handleRegister = async (e) => {
@@ -20,6 +22,10 @@ const Register = () => {
     setError(null);
     setSuccess(null);
     setEmailError(null);
+    if (!isValidNewPassword(password)) {
+      setPasswordError(PASSWORD_ERROR);
+      return;
+    }
     const res = await run(() => register(name, email, password));
     if (!res) return;
     if (res.ok) {
@@ -75,9 +81,14 @@ const Register = () => {
             placeholder="Password"
             autoComplete="new-password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => { setPassword(e.target.value); setPasswordError(null); }}
+            isInvalid={!!passwordError}
+            aria-describedby="formPasswordHint"
             required
           />
+          <Form.Text id="formPasswordHint" className={passwordError ? "text-danger" : "text-muted"}>
+            {passwordError ?? PASSWORD_HINT}
+          </Form.Text>
         </Form.Group>
 
         <div className="d-grid mb-3">
