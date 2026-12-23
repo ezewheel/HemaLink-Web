@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo, useContext } from 'react';
+import React, { useState, useMemo, useContext, useCallback } from 'react';
 import '../donors/donors.css';
 import DeleteConfirm from '../donors/DeleteConfirm';
 import StatusBadge from '../shared/statusBadge/StatusBadge';
 import ActionAlert from '../shared/actionAlert/ActionAlert';
-import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
+import { LoadingMessage, LoadError, RefreshingIndicator } from '../shared/loadState/LoadState';
+import useApiData from '../../../hooks/useApiData';
 import { getRequesters, getPendingRequesters, formatAdmissionStatus, ADMISSION_PENDING, ADMISSION_REJECTED, acceptRequester, rejectRequester, deleteRequester } from './entities.services';
 import AuthContext from '../../../services/authContext/AuthContext';
 import { ROLES } from '../../../services/authContext/auth.utils';
@@ -15,9 +16,6 @@ import SortableHeader from '../shared/sortableHeader/SortableHeader';
 const EntitiesTable = () => {
   const { isAuthenticated, role } = useContext(AuthContext);
   const isAdmin = isAuthenticated && role === ROLES.ADMIN;
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [sortKey, setSortKey] = useState('name');
   const [sortDir, setSortDir] = useState('asc');
@@ -25,18 +23,9 @@ const EntitiesTable = () => {
   const [pending, run] = useAsyncAction();
   const [busy, setBusy] = useState(null); // { id, action } del botón que se tocó
 
-  const fetchData = (selectedFilter) => {
-    setLoading(true);
-    const fetcher = selectedFilter === 'pending' ? getPendingRequesters : getRequesters;
-    fetcher()
-      .then((data) => { setItems(data); setError(null); })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchData(filter);
-  }, [filter]);
+  const loadEntities = useCallback(() => (filter === 'pending' ? getPendingRequesters() : getRequesters()), [filter]);
+  const { data, loading, refreshing, error, reload } = useApiData(loadEntities);
+  const items = useMemo(() => data ?? [], [data]);
 
   const handleFilterChange = (e) => {
     setFilter(e.target.value);
@@ -47,10 +36,10 @@ const EntitiesTable = () => {
     try {
       await request(id);
       setActionError(null);
-      fetchData(filter);
+      reload();
     } catch (err) {
       setActionError(err.message);
-      fetchData(filter);
+      reload();
     } finally {
       setBusy(null);
     }
@@ -86,10 +75,10 @@ const EntitiesTable = () => {
     try {
       await deleteRequester(deleteTarget.id);
       setActionError(null);
-      fetchData(filter);
+      reload();
     } catch (err) {
       setActionError(err.message);
-      fetchData(filter);
+      reload();
     }
     setShowDelete(false);
     setDeleteTarget(null);
@@ -106,9 +95,6 @@ const EntitiesTable = () => {
     return copy;
   }, [items, sortKey, sortDir]);
 
-  if (loading) return <LoadingMessage>Loading entities...</LoadingMessage>;
-  if (error) return <LoadError title="Couldn't load the entities." message={error} onRetry={() => fetchData(filter)} />;
-
   return (
     <div className="donors-container">
       <ActionAlert message={actionError} onClose={() => setActionError(null)} />
@@ -119,54 +105,62 @@ const EntitiesTable = () => {
             <option value="all">All Entities</option>
             <option value="pending">Pending Approval</option>
           </Form.Select>
+          <RefreshingIndicator show={refreshing} />
         </div>
       </div>
 
-      <table className="donors-table">
-        <thead>
-          <tr>
-            <SortableHeader label="Name" column="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-            <SortableHeader label="Email" column="email" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((e) => (
-            <tr key={e.id}>
-              <td data-label="Name">{e.name}</td>
-              <td data-label="Email">{e.email}</td>
-              <td data-label="Status">
-                <StatusBadge status={formatAdmissionStatus(e.admissionStatus)} />
-              </td>
-              <td data-label="Actions">
-                {/* Un rechazo se puede corregir aprobando después; una entidad aprobada ya no se puede rechazar. */}
-                {(e.admissionStatus === ADMISSION_PENDING || e.admissionStatus === ADMISSION_REJECTED || isAdmin) && (
-                  <div className="row-actions">
-                    {(e.admissionStatus === ADMISSION_PENDING || e.admissionStatus === ADMISSION_REJECTED) && (
-                      <button className="btn btn-sm btn-outline-success" onClick={() => handleAccept(e.id)} disabled={pending}>
-                        {spinnerFor(e.id, 'accept')}
-                        Approve
-                      </button>
-                    )}
-                    {e.admissionStatus === ADMISSION_PENDING && (
-                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleReject(e.id)} disabled={pending}>
-                        {spinnerFor(e.id, 'reject')}
-                        Reject
-                      </button>
-                    )}
-                    {isAdmin && (
-                      <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(e.id)}>
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                )}
-              </td>
+      {/* El filtro queda montado mientras carga: así no pierde el foco. */}
+      {loading ? (
+        <LoadingMessage>Loading entities...</LoadingMessage>
+      ) : error ? (
+        <LoadError title="Couldn't load the entities." message={error} onRetry={reload} />
+      ) : (
+        <table className="donors-table" aria-busy={refreshing}>
+          <thead>
+            <tr>
+              <SortableHeader label="Name" column="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+              <SortableHeader label="Email" column="email" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sorted.map((e) => (
+              <tr key={e.id}>
+                <td data-label="Name">{e.name}</td>
+                <td data-label="Email">{e.email}</td>
+                <td data-label="Status">
+                  <StatusBadge status={formatAdmissionStatus(e.admissionStatus)} />
+                </td>
+                <td data-label="Actions">
+                  {/* Un rechazo se puede corregir aprobando después; una entidad aprobada ya no se puede rechazar. */}
+                  {(e.admissionStatus === ADMISSION_PENDING || e.admissionStatus === ADMISSION_REJECTED || isAdmin) && (
+                    <div className="row-actions">
+                      {(e.admissionStatus === ADMISSION_PENDING || e.admissionStatus === ADMISSION_REJECTED) && (
+                        <button className="btn btn-sm btn-outline-success" onClick={() => handleAccept(e.id)} disabled={pending}>
+                          {spinnerFor(e.id, 'accept')}
+                          Approve
+                        </button>
+                      )}
+                      {e.admissionStatus === ADMISSION_PENDING && (
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleReject(e.id)} disabled={pending}>
+                          {spinnerFor(e.id, 'reject')}
+                          Reject
+                        </button>
+                      )}
+                      {isAdmin && (
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => handleDelete(e.id)}>
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <DeleteConfirm
         visible={showDelete}

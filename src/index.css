@@ -85,6 +85,19 @@
   --bs-success-rgb: 56, 193, 114 !important;
 }
 
+/* Mientras se recarga, la tabla queda atenuada y no responde a clics: los datos ya no son los últimos. */
+.donors-table[aria-busy="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.refreshing-indicator {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+}
+
 /* Son botones: sin esto, el texto se centra en vez de alinearse con el resto. */
 .sidebar .footer-link {
   text-align: start;
