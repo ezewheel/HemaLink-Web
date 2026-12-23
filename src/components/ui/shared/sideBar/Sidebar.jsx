@@ -51,7 +51,7 @@ const Sidebar = () => {
             src={logo}
             alt="HemaLink logo"
             className="me-2"
-            style={{ width: "1.5vw" }}
+            style={{ width: 24, height: 24 }}
           />
           <span className="align-middle">HemaLink</span>
         </CSidebarBrand>

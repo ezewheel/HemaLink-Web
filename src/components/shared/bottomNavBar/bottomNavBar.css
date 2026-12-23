@@ -99,9 +99,10 @@
 .bottom-nav-bar .nav-label {
   font-size: 10px;
   font-weight: 500;
-  white-space: nowrap;
+  /* En pantallas angostas, "Your Campaigns" pasa a dos líneas en vez de cortarse. */
+  white-space: normal;
+  line-height: 1.1;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
   width: 100%;
   text-align: center;
