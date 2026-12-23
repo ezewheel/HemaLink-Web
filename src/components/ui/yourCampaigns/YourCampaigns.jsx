@@ -9,10 +9,12 @@ import ActionAlert from '../shared/actionAlert/ActionAlert';
 import StatusFilter from '../shared/statusFilter/StatusFilter';
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import useApiData from '../../../hooks/useApiData';
+import usePageTitle from '../../../hooks/usePageTitle';
 import '../donors/donors.css';
 import SortableHeader from '../shared/sortableHeader/SortableHeader';
 
 const YourCampaigns = () => {
+  usePageTitle('Your Campaigns');
   const [statusFilter, setStatusFilter] = useState([]);
   const [sortKey, setSortKey] = useState('requestDate');
   const [sortDir, setSortDir] = useState('desc');

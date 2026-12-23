@@ -6,6 +6,7 @@ import AddButton from "../shared/addButton/AddButton";
 import { LoadingMessage, LoadError } from '../shared/loadState/LoadState';
 import AuthContext from "../../../services/authContext/AuthContext";
 import { ROLES } from "../../../services/authContext/auth.utils";
+import usePageTitle from "../../../hooks/usePageTitle";
 import { getBloodRequests } from "./campaigns.services";
 import '../donors/donors.css';
 
@@ -21,6 +22,7 @@ const CampaignsList = () => {
   const tableRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
   const isCrudUser = isAuthenticated && role >= ROLES.MODERATOR;
+  usePageTitle(isCrudUser ? "Campaigns" : "Donations");
 
   // Moderador y admin ven CampaignsTable, que pide sus propias campañas.
   useEffect(() => {
