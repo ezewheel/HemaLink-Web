@@ -1,0 +1,3 @@
+User-agent: *
+# Links from emails, with a token per appointment: nothing to index.
+Disallow: /donation-cancelation/
